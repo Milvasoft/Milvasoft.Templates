@@ -30,7 +30,7 @@
 		<PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
 		<PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
 		<PackageReference Include="Serilog.AspNetCore" Version="10.0.0" />
-		<PackageReference Include="Serilog.Expressions" Version="5.1.0-dev-02309" />
+		<PackageReference Include="Serilog.Expressions" Version="5.1.0" />
 		<PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.23.0" />
 		<PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.0" />
 	</ItemGroup>

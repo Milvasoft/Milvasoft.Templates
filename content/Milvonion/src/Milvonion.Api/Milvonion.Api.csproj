@@ -46,8 +46,8 @@
 		<PackageReference Include="OpenTelemetry.Instrumentation.Http" Version="1.21.0" />
 		<PackageReference Include="OpenTelemetry.Instrumentation.Process" Version="1.14.0-beta.2" />
 		<PackageReference Include="OpenTelemetry.Instrumentation.Runtime" Version="1.21.0" />
-		<PackageReference Include="Serilog.Sinks.OpenTelemetry" Version="4.2.0" />
-		<PackageReference Include="Serilog.Sinks.Seq" Version="9.1.0" />
+		<PackageReference Include="Serilog.Sinks.OpenTelemetry" Version="4.3.0" />
+		<PackageReference Include="Serilog.Sinks.Seq" Version="9.2.0" />
 		<PackageReference Include="Scalar.AspNetCore" Version="2.17.3" />
 	</ItemGroup>
 
