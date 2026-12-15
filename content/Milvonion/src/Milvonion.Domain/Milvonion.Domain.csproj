@@ -26,6 +26,7 @@
 		<PackageReference Include="Milvasoft.Core.MultiLanguage" Version="11.0.2" />
 		<PackageReference Include="Milvasoft.DataAccess.EfCore.Bulk" Version="11.0.2" />
 		<PackageReference Include="Milvasoft.Identity" Version="11.0.2" />
+		<PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
 	</ItemGroup>
 
 </Project>
