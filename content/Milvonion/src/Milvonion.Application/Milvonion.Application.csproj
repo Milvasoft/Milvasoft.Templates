@@ -24,7 +24,7 @@
 		</PackageReference>
 		<PackageReference Include="FluentValidation" Version="12.2.0" />
 		<PackageReference Include="FluentValidation.DependencyInjectionExtensions" Version="12.2.0" />
-		<PackageReference Include="Mapster" Version="10.0.14" />
+		<PackageReference Include="Mapster" Version="10.0.15" />
 		<PackageReference Include="MediatR" Version="[12.5.0]" />
 		<PackageReference Include="Milvasoft.Caching.Redis" Version="11.0.2" />
 		<PackageReference Include="Milvasoft.Components.CQRS" Version="11.0.2" />
