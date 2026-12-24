@@ -21,11 +21,13 @@ public class LanguageDto : ILanguage
     /// <summary>
     /// Name of the language.
     /// </summary>
+    [Filterable]
     public string Name { get; set; }
 
     /// <summary>
     /// Iso code of the language.
     /// </summary>
+    [Filterable]
     public string Code { get; set; }
 
     /// <summary>

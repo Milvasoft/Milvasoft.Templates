@@ -13,6 +13,7 @@ public class EntityListDto : projectNameBaseDto<datatypefe>
     /// <summary>
     /// Name of the entity.
     /// </summary>
+    [Filterable]
     public string Name { get; set; }
 
     /// <summary>

@@ -15,36 +15,43 @@ public class Content : AuditableEntity<int>
     /// <summary>
     /// Key of content.
     /// </summary>
+    [Filterable]
     public string Key { get; set; }
 
     /// <summary>
     /// Value of content.
     /// </summary>
+    [Filterable]
     public string Value { get; set; }
 
     /// <summary>
     /// LanguageId of content.
     /// </summary>
+    [Filterable]
     public int LanguageId { get; set; }
 
     /// <summary>
     /// Slug for the namespace for search without join.
     /// </summary>
+    [Filterable]
     public string NamespaceSlug { get; set; }
 
     /// <summary>
     /// Slug for the resource group for search without join.
     /// </summary>
+    [Filterable]
     public string ResourceGroupSlug { get; set; }
 
     /// <summary>
     /// Key alias for search without join. A combination of namespace slug, resource group slug and key. etc. "namespaceSlug.resourceGroupSlug.key"
     /// </summary>
+    [Filterable]
     public string KeyAlias { get; set; }
 
     /// <summary>
     /// Id of the namespace this content belongs to.
     /// </summary>
+    [Filterable]
     [ForeignKey(nameof(Namespace))]
     public int NamespaceId { get; set; }
 
@@ -56,6 +63,7 @@ public class Content : AuditableEntity<int>
     /// <summary>
     /// Id of the namespace this content belongs to.
     /// </summary>
+    [Filterable]
     [ForeignKey(nameof(ResourceGroup))]
     public int ResourceGroupId { get; set; }
 

@@ -13,6 +13,7 @@ public class RoleListDto : MilvonionBaseDto<int>
     /// <summary>
     /// Name of the role.
     /// </summary>
+    [Filterable]
     public string Name { get; set; }
 
     /// <summary>

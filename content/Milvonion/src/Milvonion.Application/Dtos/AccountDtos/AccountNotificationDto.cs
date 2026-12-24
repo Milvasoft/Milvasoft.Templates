@@ -20,6 +20,7 @@ public class AccountNotificationDto : MilvonionBaseDto<long>
     /// <summary>
     /// Notification type.
     /// </summary>
+    [Filterable]
     public NotificationType Type { get; set; }
 
     /// <summary>
@@ -33,6 +34,7 @@ public class AccountNotificationDto : MilvonionBaseDto<long>
     /// <summary>
     /// Date when the user marked this notification as seen. Null if unseen.
     /// </summary>
+    [Filterable]
     [ClientDefaultValue(MessageConstant.Hypen)]
     public DateTime? SeenDate { get; set; }
 
@@ -79,6 +81,7 @@ public class AccountNotificationDto : MilvonionBaseDto<long>
     /// <summary>
     /// Date when the user marked this notification as seen. Null if unseen.
     /// </summary>
+    [Filterable]
     [ClientDefaultValue(MessageConstant.Hypen)]
     public DateTime? CreationDate { get; set; }
 

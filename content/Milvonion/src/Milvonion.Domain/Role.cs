@@ -15,6 +15,7 @@ public class Role : FullAuditableEntity<int>
     /// <summary>
     /// Name of the role.
     /// </summary>
+    [Filterable]
     [Required]
     [MaxLength(100)]
     public string Name { get; set; }

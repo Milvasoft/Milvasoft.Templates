@@ -81,5 +81,6 @@ dotnet new uninstall Milvasoft.Templates
 
 - Ideal for Milvonion projects.
 - The detail, update and delete handlers return `MessageKey.{{name}}NotFound` as an error (404 through `ResponseStatusCodes`) when the record does not exist.
+- Clients can filter and sort the list only by properties marked `[Filterable]`; the generated `Name` is marked, mark the ones you add on the list DTO.
 - The list handler clamps the page size (`ClampRowCount`, default 20, at most `GlobalConstant.MaxRowCount`).
 - The update and delete validators do not apply the seed record protection (`NotBeDefaultData`): only the seed tables (`Users`, `Roles`, `Permissions`, `Languages`) keep their ids below 21.
