@@ -15,11 +15,13 @@ public class ActivityLogListDto : MilvonionBaseDto<int>
     /// <summary>
     /// The username who performed the activity.
     /// </summary>
+    [Filterable]
     public string UserName { get; set; }
 
     /// <summary>
     /// Activity type.
     /// </summary>
+    [Filterable]
     [DisplayFormat("{activityDescription}")]
     public UserActivity Activity { get; set; }
 
@@ -40,6 +42,7 @@ public class ActivityLogListDto : MilvonionBaseDto<int>
     /// <summary>
     /// Id of the record the activity acted on. Null when not applicable.
     /// </summary>
+    [Filterable]
     public string RelatedId { get; set; }
 
     /// <summary>

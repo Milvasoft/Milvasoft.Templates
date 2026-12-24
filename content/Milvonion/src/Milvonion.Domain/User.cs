@@ -31,14 +31,22 @@ public class User : MilvaUser<int>, IFullAuditable<int>
     public const int NameMaxLength = 100;
 
     /// <summary>
+    /// User name. Overridden only to let clients request it in lookups.
+    /// </summary>
+    [Filterable]
+    public override string UserName { get => base.UserName; set => base.UserName = value; }
+
+    /// <summary>
     /// First name of the user.
     /// </summary>
+    [Filterable]
     [MaxLength(NameMaxLength)]
     public string Name { get; set; }
 
     /// <summary>
     /// Last name of the user.
     /// </summary>
+    [Filterable]
     [MaxLength(NameMaxLength)]
     public string Surname { get; set; }
 

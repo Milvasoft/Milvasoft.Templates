@@ -14,6 +14,7 @@ public class FeatureFlagListDto : MilvonionBaseDto<int>
     /// <summary>
     /// Flag key, one of <see cref="FeatureFlagKeys"/>.
     /// </summary>
+    [Filterable]
     public string Key { get; set; }
 
     /// <summary>
@@ -34,6 +35,7 @@ public class FeatureFlagListDto : MilvonionBaseDto<int>
     /// <summary>
     /// Optional short reason for the switch; null when enabled.
     /// </summary>
+    [Filterable]
     public string Reason { get; set; }
 
     /// <summary>

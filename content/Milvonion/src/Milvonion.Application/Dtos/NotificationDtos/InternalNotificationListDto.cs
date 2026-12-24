@@ -15,11 +15,13 @@ public class InternalNotificationListDto : MilvonionBaseDto<long>
     /// <summary>
     /// The user who will receive this notification.
     /// </summary>
+    [Filterable]
     public string RecipientUserName { get; set; }
 
     /// <summary>
     /// Notification type.
     /// </summary>
+    [Filterable]
     public NotificationType Type { get; set; }
 
     /// <summary>
@@ -33,6 +35,7 @@ public class InternalNotificationListDto : MilvonionBaseDto<long>
     /// <summary>
     /// Date when the user marked this notification as seen. Null if unseen.
     /// </summary>
+    [Filterable]
     [ClientDefaultValue(MessageConstant.Hypen)]
     public DateTime? SeenDate { get; set; }
 

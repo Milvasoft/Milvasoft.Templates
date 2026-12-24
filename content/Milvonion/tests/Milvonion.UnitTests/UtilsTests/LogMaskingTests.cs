@@ -19,8 +19,9 @@ namespace Milvonion.UnitTests.UtilsTests;
 
 /// <summary>
 /// The <c>[Log]</c> interceptor writes the arguments and the result of a method when <c>LogDefaultParameters</c> is on.
-/// Only string properties marked with <see cref="LogMaskedAttribute"/> are masked, so secrets in requests must carry it
-/// and a logged handler must not carry a secret that cannot be masked (an <c>UpdateProperty&lt;string&gt;</c>, a token object).
+/// Properties marked with <see cref="LogMaskedAttribute"/> are masked, and so are the ones whose name looks sensitive. The
+/// name check is only a backstop: secrets in requests must carry the attribute, and a logged handler must not carry a
+/// secret in another shape (an <c>UpdateProperty&lt;string&gt;</c>, a token object).
 /// </summary>
 [Trait("Utils Unit Tests", "Method log masking.")]
 public partial class LogMaskingTests
@@ -60,11 +61,11 @@ public partial class LogMaskingTests
                                                                       .Select(p => $"{handler.Name}: {p.DeclaringType.Name}.{p.Name} ({p.PropertyType.Name})"));
 
         // Assert
-        violations.Should().BeEmpty("[LogMasked] masks string properties only; remove [Log] from a handler that carries any other kind of secret");
+        violations.Should().BeEmpty("[LogMasked] marks string properties; remove [Log] from a handler that carries any other kind of secret");
     }
 
     [Fact]
-    public async Task LogInterceptor_WithDefaultParameters_ShouldMaskOnlyTheMarkedStringProperties()
+    public async Task LogInterceptor_WithDefaultParameters_ShouldMaskSensitiveProperties()
     {
         // Arrange
         var entries = new List<string>();
@@ -74,10 +75,10 @@ public partial class LogMaskingTests
         await probe.RunAsync(new LoginCommand { UserName = "probe-user", Password = "login-secret", DeviceId = "device" });
         await probe.RunAsync(new UpdateUserCommand { Id = 1, NewPassword = new UpdateProperty<string>("update-secret") });
 
-        // Assert: the marked string is masked; an UpdateProperty<string> is not, which is why UpdateUser carries no [Log].
+        // Assert: the marked string is masked, and so is a property whose name looks sensitive (NewPassword), even as an UpdateProperty<string>.
         entries.Should().HaveCount(2);
         entries[0].Should().Contain("probe-user").And.NotContain("login-secret");
-        entries[1].Should().Contain("update-secret");
+        entries[1].Should().NotContain("update-secret");
     }
 
     [Fact]

@@ -14,17 +14,20 @@ public class NamespaceListDto : MilvonionBaseDto<int>
     /// <summary>
     /// Unique slug of namespace.
     /// </summary>
+    [Filterable]
     [Info(MessageKey.SlugExplaniton)]
     public string Slug { get; set; }
 
     /// <summary>
     /// Name of namespace.
     /// </summary>
+    [Filterable]
     public string Name { get; set; }
 
     /// <summary>
     /// Description of namespace.
     /// </summary>
+    [Filterable]
     public string Description { get; set; }
 
     /// <summary>
