@@ -21,7 +21,8 @@ public interface ISecurityStampStore
     /// Rotates the user's stamp (new value persisted to the database and written through to the cache), instantly
     /// invalidating every access token that carried the old stamp. Called on password change, role change, lock
     /// and deletion. Call it after the transaction that revokes the sessions has committed (never inside it), so a
-    /// concurrent request can never re-cache the old stamp.
+    /// concurrent request can never re-cache the old stamp. Throws <see cref="InvalidOperationException"/> when the old
+    /// stamp could not be removed from the cache (Redis unreachable), i.e. when the revocation may not have taken effect.
     /// </summary>
     /// <param name="userId"></param>
     /// <param name="cancellationToken"></param>

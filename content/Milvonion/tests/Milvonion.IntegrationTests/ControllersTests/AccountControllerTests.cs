@@ -7,6 +7,7 @@ using Milvasoft.Identity.Abstract;
 using Milvonion.Application.Dtos.AccountDtos;
 using Milvonion.Application.Features.Account.ChangePassword;
 using Milvonion.Application.Features.Account.Login;
+using Milvonion.Application.Features.Account.Logout;
 using Milvonion.Application.Features.Account.RefreshLogin;
 using Milvonion.Application.Utils.Constants;
 using Milvonion.Domain;
@@ -108,14 +109,14 @@ public class AccountControllerTests(MilvonionApiFactory factory) : IntegrationTe
         var userAfterLockout = await _factory.GetUserRowAsync(userName);
 
         // Arrange
-        beforeLockHttpResponse.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        beforeLockHttpResponse.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         beforeLockLoginResult.Should().NotBeNull();
-        beforeLockLoginResult.Messages[0].Message.Should().Be("The session will be locked after 1 invalid attempts.");
+        beforeLockLoginResult.Messages[0].Message.Should().NotContain("attempts", "the answer must not differ from the one for an unknown user name");
         beforeLockLoginResult.Data.Should().BeNull();
         beforeLockLoginResult.IsSuccess.Should().BeFalse();
         beforeLockLoginResult.IsCachedData.Should().BeFalse();
         beforeLockLoginResult.Metadatas.Should().BeEmpty();
-        beforeLockLoginResult.StatusCode.Should().Be((int)HttpStatusCode.BadRequest);
+        beforeLockLoginResult.StatusCode.Should().Be((int)HttpStatusCode.Unauthorized);
 
         userBeforeLockout.Should().NotBeNull();
         userBeforeLockout.LockoutEnabled.Should().BeTrue();
@@ -384,46 +385,69 @@ public class AccountControllerTests(MilvonionApiFactory factory) : IntegrationTe
     }
 
     [Fact]
-    public async Task DocumentationToken_ShouldCarryTheRootUsersCurrentStamp()
+    public async Task DocumentationPage_ShouldNotCarryAnAccessToken()
     {
-        // Arrange
-        var accessToken = await _factory.CreateClientWithAddress().GetDocumentationTokenAsync();
-
-        var client = _factory.CreateClientWithAddress().UseAccessToken(accessToken);
-
-        // Act
-        var (httpResponse, result) = await client.GetAsync<AccountDetailDto>("account/detail");
+        // Act: the page is anonymous, so a token on it would give its rights to everyone who can open it.
+        var html = await _factory.CreateClientWithAddress().GetStringAsync($"{GlobalConstant.RoutePrefix}/documentation", TestContext.Current.CancellationToken);
 
         // Assert
-        httpResponse.StatusCode.Should().Be(HttpStatusCode.OK);
-        result.Data.Id.Should().Be(1);
+        html.Should().Contain("Milvonion Api Reference");
+        html.Should().NotMatchRegex(@"eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.");
     }
 
     [Fact]
-    public async Task DocumentationToken_OnAFreshDatabase_ShouldReachOnlyTheBootstrapEndpoints()
+    public async Task LoginAsync_ShouldStoreOnlyTheHashesOfTheTokens()
     {
-        // Arrange: a database nobody initialized yet, so there is no root user and the documentation token's stamp cannot be validated.
-        var connectionString = await _factory.CreateEmptyDatabaseAsync();
+        // Act
+        var user = await _factory.CreateAndLoginUserAsync();
 
-        await using var freshHost = _factory.CreateHost(new() { [MilvonionApiFactory.ConnectionStringKey] = connectionString });
+        // Assert
+        var session = await _factory.DbAsync(db => db.UserSessions.AsNoTracking().SingleAsync(s => s.UserId == user.Id, TestContext.Current.CancellationToken));
 
-        var accessToken = await freshHost.CreateClientWithAddress().GetDocumentationTokenAsync();
+        session.AccessToken.Should().Be(SessionTokenHash.Of(user.Token.AccessToken));
+        session.RefreshToken.Should().Be(SessionTokenHash.Of(user.Token.RefreshToken));
+    }
 
-        var client = freshHost.CreateClientWithAddress().UseAccessToken(accessToken);
+    [Fact]
+    public async Task LogoutAsync_ShouldEndTheSession()
+    {
+        // Arrange
+        var user = await _factory.CreateAndLoginUserAsync();
 
         // Act
-        var detailResponse = await client.GetAsync($"{TestApi.Base}/account/detail", TestContext.Current.CancellationToken);
-        var initResponse = await client.PostAsync($"{TestApi.Base}/developer/database/init", null, TestContext.Current.CancellationToken);
+        var (logoutResponse, _) = await user.Client.PostAsync("account/logout", new LogoutCommand { UserName = user.UserName, DeviceId = user.DeviceId });
 
-        // Assert: the init endpoint runs (the test schema has no migration to initialize, so it reports an error) instead of rejecting the token.
-        detailResponse.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-        initResponse.StatusCode.Should().NotBe(HttpStatusCode.Unauthorized);
-        initResponse.StatusCode.Should().NotBe(HttpStatusCode.Forbidden);
+        // Assert
+        logoutResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var sessionCount = await _factory.DbAsync(db => db.UserSessions.CountAsync(s => s.UserId == user.Id, TestContext.Current.CancellationToken));
+
+        sessionCount.Should().Be(0);
     }
 
     #endregion
 
     #region RefreshLoginAsync
+
+    [Fact]
+    public async Task RefreshLoginAsync_WithTheStoredHashInsteadOfTheToken_ShouldBeRejected()
+    {
+        // Arrange: what somebody who can read the database has.
+        var user = await _factory.CreateAndLoginUserAsync();
+
+        var request = new RefreshLoginCommand
+        {
+            UserName = user.UserName,
+            DeviceId = user.DeviceId,
+            RefreshToken = SessionTokenHash.Of(user.Token.RefreshToken)
+        };
+
+        // Act
+        var (httpResponse, _) = await user.Client.PostAsync<LoginResponseDto>("account/login/refresh", request);
+
+        // Assert
+        httpResponse.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
 
     [Fact]
     public async Task RefreshLoginAsync_SecondUseOfTheSameRefreshToken_ShouldBeRejected()

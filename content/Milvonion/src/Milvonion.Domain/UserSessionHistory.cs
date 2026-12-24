@@ -5,7 +5,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 namespace Milvonion.Domain;
 
 /// <summary>
-/// Entity of the Users table.
+/// Entity of the UserSessionHistories table: the ended sessions of the users, without their tokens.
 /// </summary>
 [Table(TableNames.UserSessionHistories)]
 [DontIndexCreationDate]
@@ -15,16 +15,6 @@ public class UserSessionHistory : AuditableEntity<long>
     /// Gets or sets the user name.
     /// </summary>
     public string UserName { get; set; }
-
-    /// <summary>
-    /// Gets or sets the access token.
-    /// </summary>
-    public string AccessToken { get; set; }
-
-    /// <summary>
-    /// Gets or sets the refresh token.
-    /// </summary>
-    public string RefreshToken { get; set; }
 
     /// <summary>
     /// Gets or sets the expiry date.
@@ -61,8 +51,6 @@ public class UserSessionHistory : AuditableEntity<long>
     {
         UserId = session.UserId;
         UserName = session.UserName;
-        AccessToken = session.AccessToken;
-        RefreshToken = session.RefreshToken;
         ExpiryDate = session.ExpiryDate;
         DeviceId = session.DeviceId;
         IpAddress = session.IpAddress;

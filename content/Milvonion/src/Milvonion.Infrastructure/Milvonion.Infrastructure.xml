@@ -581,13 +581,6 @@
             </summary>
             <param name="serviceProvider"></param>
         </member>
-        <member name="F:Milvonion.Infrastructure.Services.DeveloperService.DevelopmentPassword">
-            <summary>
-            Password of every user <see cref="M:Milvonion.Infrastructure.Services.DeveloperService.SeedDevelopmentDataAsync"/> creates (the root user included). It satisfies the
-            default password policy (<c>Milvasoft:Identity:Password</c>); with a stricter policy the seed fails with the
-            validation message instead of reporting success over users that were never created.
-            </summary>
-        </member>
         <member name="M:Milvonion.Infrastructure.Services.DeveloperService.ResetDatabaseAsync">
             <summary>
             Remove, recreates and seed database for development purposes.
@@ -596,7 +589,10 @@
         </member>
         <member name="M:Milvonion.Infrastructure.Services.DeveloperService.SeedDevelopmentDataAsync">
             <summary>
-            Seeds data for development purposes.
+            Seeds data for development purposes. Every user it creates (the root user included) gets
+            <see cref="P:Milvonion.Application.Utils.Models.DeveloperSeedOptions.Password"/>, or a random password written to the console when none is configured. The
+            configured one must satisfy the password policy (<c>Milvasoft:Identity:Password</c>): otherwise the seed fails with the
+            validation message instead of reporting success over users that were never created.
             </summary>
             <returns></returns>
         </member>
@@ -871,6 +867,43 @@
             </summary>
             <returns></returns>
         </member>
+        <member name="T:Milvonion.Infrastructure.Services.PrivilegeGuard">
+            <summary>
+            Default implementation of <see cref="T:Milvonion.Application.Interfaces.IPrivilegeGuard"/>. Fails closed: a caller without a user id holds nothing. The only
+            exception is the development seed, which creates the first users and roles before anyone can sign in; it is recognized by
+            the missing caller together with <see cref="M:Milvonion.Application.Utils.Extensions.MilvonionExtensions.AreDeveloperToolsEnabled"/>, never true in a deployment.
+            </summary>
+            <param name="currentUser"></param>
+            <param name="userRoleRelationRepository"></param>
+            <param name="rolePermissionRelationRepository"></param>
+        </member>
+        <member name="M:Milvonion.Infrastructure.Services.PrivilegeGuard.#ctor(Milvonion.Application.Interfaces.ICurrentUser,Milvonion.Application.Interfaces.IMilvonionRepositoryBase{Milvonion.Domain.UserRoleRelation},Milvonion.Application.Interfaces.IMilvonionRepositoryBase{Milvonion.Domain.RolePermissionRelation})">
+            <summary>
+            Default implementation of <see cref="T:Milvonion.Application.Interfaces.IPrivilegeGuard"/>. Fails closed: a caller without a user id holds nothing. The only
+            exception is the development seed, which creates the first users and roles before anyone can sign in; it is recognized by
+            the missing caller together with <see cref="M:Milvonion.Application.Utils.Extensions.MilvonionExtensions.AreDeveloperToolsEnabled"/>, never true in a deployment.
+            </summary>
+            <param name="currentUser"></param>
+            <param name="userRoleRelationRepository"></param>
+            <param name="rolePermissionRelationRepository"></param>
+        </member>
+        <member name="M:Milvonion.Infrastructure.Services.PrivilegeGuard.IsSuperAdminAsync(System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvonion.Infrastructure.Services.PrivilegeGuard.CanGrantPermissionsAsync(System.Collections.Generic.IEnumerable{System.Int32},System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvonion.Infrastructure.Services.PrivilegeGuard.CanManageRolesAsync(System.Collections.Generic.IEnumerable{System.Int32},System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvonion.Infrastructure.Services.PrivilegeGuard.CanManageUserAsync(System.Int32,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvonion.Infrastructure.Services.PrivilegeGuard.GetCallerAsync(System.Threading.CancellationToken)">
+            <summary>
+            Reads the caller's permissions once per scope (request).
+            </summary>
+        </member>
         <member name="T:Milvonion.Infrastructure.Services.SecurityStampStore">
             <summary>
             Redis-backed revocation stamp store with the database (<c>User.SessionStamp</c>) as the durable
@@ -881,6 +914,10 @@
             A rotation writes the new stamp through to Redis and must run after the caller's transaction has
             committed. The read-through repopulation only adds a missing entry (SET NX), so a reader that loaded
             the old stamp from the database just before a rotation can never put it back over the new one.
+            </para>
+            <para>
+            A rotation that can neither write the new stamp nor drop the old entry fails: the old stamp would stay valid in the
+            cache until it expires, so the caller must not report the revocation as done.
             </para>
             <para>
             While Redis is disconnected the cache is skipped altogether: a command sent to a reconnecting multiplexer waits
@@ -901,6 +938,10 @@
             A rotation writes the new stamp through to Redis and must run after the caller's transaction has
             committed. The read-through repopulation only adds a missing entry (SET NX), so a reader that loaded
             the old stamp from the database just before a rotation can never put it back over the new one.
+            </para>
+            <para>
+            A rotation that can neither write the new stamp nor drop the old entry fails: the old stamp would stay valid in the
+            cache until it expires, so the caller must not report the revocation as done.
             </para>
             <para>
             While Redis is disconnected the cache is skipped altogether: a command sent to a reconnecting multiplexer waits
@@ -929,6 +970,16 @@
         <member name="M:Milvonion.Infrastructure.Services.SecurityStampStore.PersistAsync(System.Int32,System.Threading.CancellationToken)">
             <summary>
             Generates a new stamp and persists it to the user row.
+            </summary>
+        </member>
+        <member name="M:Milvonion.Infrastructure.Services.SecurityStampStore.TrySetCacheAsync(System.Int32,System.String)">
+            <summary>
+            Writes the stamp over the cached one. Returns false when the cache did not take it.
+            </summary>
+        </member>
+        <member name="M:Milvonion.Infrastructure.Services.SecurityStampStore.TryRemoveCacheAsync(System.Int32)">
+            <summary>
+            Drops the cached stamp. Returns false when the cache could not be reached (no entry to drop is a success).
             </summary>
         </member>
         <member name="T:Milvonion.Infrastructure.Services.TransactionRunner">

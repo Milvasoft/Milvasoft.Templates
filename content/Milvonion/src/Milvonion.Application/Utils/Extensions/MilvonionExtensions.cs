@@ -19,10 +19,49 @@ public static partial class MilvonionExtensions
     public static string GetCurrentEnvironment() => Environment.GetEnvironmentVariable("MILVA_ENV") ?? string.Empty;
 
     /// <summary>
-    /// Checks if the current environment is production.
+    /// <c>MILVA_ENV</c> values that are explicitly not production. Anything else (missing, empty, misspelled, "prod",
+    /// "production") counts as production, so a deployment that forgets the variable fails closed.
+    /// </summary>
+    private static readonly string[] _nonProductionEnvironments = ["dev", "local", "test"];
+
+    /// <summary>
+    /// <c>MILVA_ENV</c> values of a developer's own machine (or the integration tests). Only these open the developer tools.
+    /// </summary>
+    private static readonly string[] _developerEnvironments = ["dev", "local"];
+
+    /// <summary>
+    /// Checks if the current environment is production. Fails closed: true unless <c>MILVA_ENV</c> is explicitly one of
+    /// the known non-production values (dev, local, test).
     /// </summary>
     /// <returns></returns>
-    public static bool IsCurrentEnvProduction() => (GetCurrentEnvironment() ?? string.Empty) == "prod";
+    public static bool IsCurrentEnvProduction() => IsProductionEnvironment(GetCurrentEnvironment());
+
+    /// <summary>
+    /// <see cref="IsCurrentEnvProduction"/> for the given <c>MILVA_ENV</c> value.
+    /// </summary>
+    /// <param name="milvaEnvironment"></param>
+    /// <returns></returns>
+    public static bool IsProductionEnvironment(string milvaEnvironment) => !_nonProductionEnvironments.Contains(NormalizeEnvironment(milvaEnvironment));
+
+    /// <summary>
+    /// The developer tools (the Developer controller: database reset, seed, init, export and import) are open only on a
+    /// developer machine: <c>MILVA_ENV</c> is dev or local and the host runs in the ASP.NET Core Development environment.
+    /// A deployed image runs in Production, so a wrong or missing <c>MILVA_ENV</c> alone cannot open them.
+    /// </summary>
+    /// <returns></returns>
+    public static bool AreDeveloperToolsEnabled()
+        => AreDeveloperToolsEnabled(GetCurrentEnvironment(), Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT"));
+
+    /// <summary>
+    /// <see cref="AreDeveloperToolsEnabled()"/> for the given <c>MILVA_ENV</c> and host environment name.
+    /// </summary>
+    /// <param name="milvaEnvironment"></param>
+    /// <param name="hostEnvironment"></param>
+    /// <returns></returns>
+    public static bool AreDeveloperToolsEnabled(string milvaEnvironment, string hostEnvironment)
+        => _developerEnvironments.Contains(NormalizeEnvironment(milvaEnvironment)) && string.Equals(hostEnvironment?.Trim(), "Development", StringComparison.OrdinalIgnoreCase);
+
+    private static string NormalizeEnvironment(string environment) => (environment ?? string.Empty).Trim().ToLowerInvariant();
 
     /// <summary>
     /// Generates metadata for the request according to header.

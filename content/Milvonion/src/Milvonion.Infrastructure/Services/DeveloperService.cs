@@ -10,6 +10,7 @@ using Milvonion.Application.Features.Users.CreateUser;
 using Milvonion.Application.Interfaces;
 using Milvonion.Application.Utils.Constants;
 using Milvonion.Application.Utils.Extensions;
+using Milvonion.Application.Utils.Models;
 using Milvonion.Application.Utils.PermissionManager;
 using Milvonion.Domain;
 using Milvonion.Infrastructure.Persistence;
@@ -27,16 +28,10 @@ namespace Milvonion.Infrastructure.Services;
 /// <param name="serviceProvider"></param>
 public class DeveloperService(IServiceProvider serviceProvider) : IDeveloperService
 {
-    /// <summary>
-    /// Password of every user <see cref="SeedDevelopmentDataAsync"/> creates (the root user included). It satisfies the
-    /// default password policy (<c>Milvasoft:Identity:Password</c>); with a stricter policy the seed fails with the
-    /// validation message instead of reporting success over users that were never created.
-    /// </summary>
-    public const string DevelopmentPassword = "Dev12345!";
-
     private readonly IMediator _mediator = serviceProvider.GetService<IMediator>();
     private readonly IPermissionManager _permissionManager = serviceProvider.GetService<IPermissionManager>();
     private readonly MilvonionDbContext _milvonionDbContext = serviceProvider.GetService<MilvonionDbContext>();
+    private readonly DeveloperSeedOptions _seedOptions = serviceProvider.GetService<DeveloperSeedOptions>();
     private readonly DatabaseMigrator _databaseMigrator = new(serviceProvider);
 
     /// <summary>
@@ -46,24 +41,34 @@ public class DeveloperService(IServiceProvider serviceProvider) : IDeveloperServ
     [ExcludeFromMetadata]
     public async Task<Response> ResetDatabaseAsync()
     {
-        if (MilvonionExtensions.IsCurrentEnvProduction())
+        if (!MilvonionExtensions.AreDeveloperToolsEnabled())
             return Response.Error();
 
         return await _databaseMigrator.ResetDatabaseAsync(default);
     }
 
     /// <summary>
-    /// Seeds data for development purposes.
+    /// Seeds data for development purposes. Every user it creates (the root user included) gets
+    /// <see cref="DeveloperSeedOptions.Password"/>, or a random password written to the console when none is configured. The
+    /// configured one must satisfy the password policy (<c>Milvasoft:Identity:Password</c>): otherwise the seed fails with the
+    /// validation message instead of reporting success over users that were never created.
     /// </summary>
     /// <returns></returns>
     public async Task<Response> SeedDevelopmentDataAsync()
     {
-        if (MilvonionExtensions.IsCurrentEnvProduction())
+        if (!MilvonionExtensions.AreDeveloperToolsEnabled())
             return Response.Error();
 
         try
         {
-            await _databaseMigrator.SeedDefaultDataAsync(DevelopmentPassword);
+            var seedPassword = string.IsNullOrWhiteSpace(_seedOptions.Password) ? null : _seedOptions.Password;
+
+            // Generates a random password when none is given; throws when the database is already seeded.
+            var password = await _databaseMigrator.SeedDefaultDataAsync(seedPassword);
+
+            // Console only (never the log sinks), and only for a generated password.
+            if (seedPassword is null)
+                Console.WriteLine($"{DeveloperSeedOptions.SectionName}:{nameof(DeveloperSeedOptions.Password)} is not set; the seeded development users have this generated password: {password}");
 
             await _databaseMigrator.CreateTriggersAsync(default);
 
@@ -108,7 +113,7 @@ public class DeveloperService(IServiceProvider serviceProvider) : IDeveloperServ
                 UserType = Domain.Enums.UserType.Manager,
                 UserName = "admin",
                 Email = "admin@example.com",
-                Password = DevelopmentPassword,
+                Password = password,
                 RoleIdList = [1]
             });
 
@@ -123,7 +128,7 @@ public class DeveloperService(IServiceProvider serviceProvider) : IDeveloperServ
                 UserName = "viewer",
                 UserType = Domain.Enums.UserType.AppUser,
                 Email = "viewer@example.com",
-                Password = DevelopmentPassword,
+                Password = password,
                 RoleIdList = [addedRole.Data],
             });
 
@@ -147,7 +152,7 @@ public class DeveloperService(IServiceProvider serviceProvider) : IDeveloperServ
     /// <returns></returns>
     public async Task<Response> SeedFakeDataAsync(bool sameData = true, string locale = "tr")
     {
-        if (MilvonionExtensions.IsCurrentEnvProduction())
+        if (!MilvonionExtensions.AreDeveloperToolsEnabled())
             return Response.Error();
 
         await _databaseMigrator.SeedFakeDataAsync(sameData, locale, default);
@@ -162,8 +167,8 @@ public class DeveloperService(IServiceProvider serviceProvider) : IDeveloperServ
     [ExcludeFromMetadata]
     public async Task<Response<string>> InitDatabaseAsync()
     {
-        // A production database is never initialized from an endpoint (the response carries the generated root password).
-        if (MilvonionExtensions.IsCurrentEnvProduction())
+        // Only on a developer machine: the endpoint is anonymous and the response carries the generated root password.
+        if (!MilvonionExtensions.AreDeveloperToolsEnabled())
             return Response<string>.Error(null);
 
         return await _databaseMigrator.InitDatabaseAsync(_permissionManager, default);
@@ -176,7 +181,7 @@ public class DeveloperService(IServiceProvider serviceProvider) : IDeveloperServ
     [ExcludeFromMetadata]
     public async Task<Response> ResetUIRelatedDataAsync()
     {
-        if (MilvonionExtensions.IsCurrentEnvProduction())
+        if (!MilvonionExtensions.AreDeveloperToolsEnabled())
             return Response.Error();
 
         await _databaseMigrator.SeedUIRelatedDataAsync(default);
@@ -190,7 +195,7 @@ public class DeveloperService(IServiceProvider serviceProvider) : IDeveloperServ
     /// <returns></returns>
     public async Task<Response> ExportExistingDataAsync()
     {
-        if (MilvonionExtensions.IsCurrentEnvProduction())
+        if (!MilvonionExtensions.AreDeveloperToolsEnabled())
             return Response.Error();
 
         var menuDatas = _milvonionDbContext.Users.Include(p => p.RoleRelations)
@@ -243,7 +248,7 @@ public class DeveloperService(IServiceProvider serviceProvider) : IDeveloperServ
     /// <returns></returns>
     public async Task<Response> ImportExistingDataAsync()
     {
-        if (MilvonionExtensions.IsCurrentEnvProduction())
+        if (!MilvonionExtensions.AreDeveloperToolsEnabled())
             return Response.Error();
 
         var filePath = Path.Combine(GlobalConstant.JsonFilesPath, "export.json");

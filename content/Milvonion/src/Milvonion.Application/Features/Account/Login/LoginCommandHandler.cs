@@ -3,7 +3,6 @@ using Milvasoft.Components.Rest.MilvaResponse;
 using Milvasoft.Core.Abstractions;
 using Milvasoft.Core.Abstractions.Localization;
 using Milvasoft.Identity.Abstract;
-using Milvasoft.Identity.Concrete.Options;
 using Milvasoft.Interception.Ef.Transaction;
 using Milvonion.Application.Dtos.AccountDtos;
 
@@ -17,15 +16,13 @@ public record LoginCommandHandler(IMilvonionRepositoryBase<User> UserRepository,
                                   IMilvaUserManager<User, int> MilvaUserManager,
                                   IAccountManager AccountManager,
                                   IUIService UIService,
-                                  IMilvaLocalizer MilvaLocalizer,
-                                  MilvaIdentityOptions IdentityOptions) : IInterceptable, ICommandHandler<LoginCommand, LoginResponseDto>
+                                  IMilvaLocalizer MilvaLocalizer) : IInterceptable, ICommandHandler<LoginCommand, LoginResponseDto>
 {
     private readonly IMilvonionRepositoryBase<User> _userRepository = UserRepository;
     private readonly IMilvaUserManager<User, int> _milvaUserManager = MilvaUserManager;
     private readonly IAccountManager _accountManager = AccountManager;
     private readonly IUIService _uiService = UIService;
     private readonly IMilvaLocalizer _milvaLocalizer = MilvaLocalizer;
-    private readonly MilvaIdentityOptions _identityOptions = IdentityOptions;
 
     /// <inheritdoc/>
     public async Task<Response<LoginResponseDto>> Handle(LoginCommand request, CancellationToken cancellationToken)
@@ -34,6 +31,10 @@ public record LoginCommandHandler(IMilvonionRepositoryBase<User> UserRepository,
 
         if (user == null)
             return Response<LoginResponseDto>.Error(null, MessageKey.Unauthorized);
+
+        // The root user is locked out like everyone else, also when its (protected) row was seeded without lockout.
+        if (user.UserName == GlobalConstant.RootUsername)
+            user.LockoutEnabled = true;
 
         var lockoutResponse = ValidateLockout(user);
 
@@ -94,22 +95,10 @@ public record LoginCommandHandler(IMilvonionRepositoryBase<User> UserRepository,
         if (!isPasswordTrue)
         {
             if (user.LockoutEnabled)
-            {
                 _milvaUserManager.ConfigureLockout(user, true);
 
-                if (_milvaUserManager.IsLockedOut(user))
-                {
-                    response = PrepareLockoutResponse(user);
-                }
-                else
-                {
-                    var lockWarningMessage = _milvaLocalizer[MessageKey.LockWarning, _identityOptions.Lockout.MaxFailedAccessAttempts - user.AccessFailedCount];
-
-                    response = Response<LoginResponseDto>.Error(null, lockWarningMessage);
-                }
-            }
-            else
-                response = Response<LoginResponseDto>.Error(null, MessageKey.Unauthorized);
+            // The same answer as for an unknown user name: a count of the remaining attempts would tell that the account exists.
+            response = _milvaUserManager.IsLockedOut(user) ? PrepareLockoutResponse(user) : Response<LoginResponseDto>.Error(null, MessageKey.Unauthorized);
         }
         else
         {
@@ -121,8 +110,7 @@ public record LoginCommandHandler(IMilvonionRepositoryBase<User> UserRepository,
                 _milvaUserManager.RehashPassword(user, password);
         }
 
-        if (user.UserName != GlobalConstant.RootUsername)
-            await _userRepository.UpdateAsync(user, cancellationToken, i => i.AccessFailedCount, i => i.LockoutEnd, i => i.PasswordHash);
+        await _userRepository.UpdateAsync(user, cancellationToken, i => i.AccessFailedCount, i => i.LockoutEnd, i => i.PasswordHash);
 
         return response;
     }

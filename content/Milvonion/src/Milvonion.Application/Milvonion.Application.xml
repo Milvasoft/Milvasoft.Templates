@@ -2046,7 +2046,7 @@
             Handles the login command and performs the necessary operations.
             </summary>
         </member>
-        <member name="M:Milvonion.Application.Features.Account.Login.LoginCommandHandler.#ctor(Milvonion.Application.Interfaces.IMilvonionRepositoryBase{Milvonion.Domain.User},Milvasoft.Identity.Abstract.IMilvaUserManager{Milvonion.Domain.User,System.Int32},Milvonion.Application.Interfaces.IAccountManager,Milvonion.Application.Interfaces.IUIService,Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer,Milvasoft.Identity.Concrete.Options.MilvaIdentityOptions)">
+        <member name="M:Milvonion.Application.Features.Account.Login.LoginCommandHandler.#ctor(Milvonion.Application.Interfaces.IMilvonionRepositoryBase{Milvonion.Domain.User},Milvasoft.Identity.Abstract.IMilvaUserManager{Milvonion.Domain.User,System.Int32},Milvonion.Application.Interfaces.IAccountManager,Milvonion.Application.Interfaces.IUIService,Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer)">
             <summary>
             Handles the login command and performs the necessary operations.
             </summary>
@@ -3356,14 +3356,19 @@
             Handles the creation of the role.
             </summary>
             <param name="RoleRepository"></param>
+            <param name="PrivilegeGuard"></param>
         </member>
-        <member name="M:Milvonion.Application.Features.Roles.CreateRole.CreateRoleCommandHandler.#ctor(Milvonion.Application.Interfaces.IMilvonionRepositoryBase{Milvonion.Domain.Role})">
+        <member name="M:Milvonion.Application.Features.Roles.CreateRole.CreateRoleCommandHandler.#ctor(Milvonion.Application.Interfaces.IMilvonionRepositoryBase{Milvonion.Domain.Role},Milvonion.Application.Interfaces.IPrivilegeGuard)">
             <summary>
             Handles the creation of the role.
             </summary>
             <param name="RoleRepository"></param>
+            <param name="PrivilegeGuard"></param>
         </member>
         <member name="P:Milvonion.Application.Features.Roles.CreateRole.CreateRoleCommandHandler.RoleRepository">
+            <summary></summary>
+        </member>
+        <member name="P:Milvonion.Application.Features.Roles.CreateRole.CreateRoleCommandHandler.PrivilegeGuard">
             <summary></summary>
         </member>
         <member name="M:Milvonion.Application.Features.Roles.CreateRole.CreateRoleCommandHandler.Handle(Milvonion.Application.Features.Roles.CreateRole.CreateRoleCommand,System.Threading.CancellationToken)">
@@ -3392,14 +3397,19 @@
             Handles the deletion of the role.
             </summary>
             <param name="RoleRepository"></param>
+            <param name="PrivilegeGuard"></param>
         </member>
-        <member name="M:Milvonion.Application.Features.Roles.DeleteRole.DeleteRoleCommandHandler.#ctor(Milvonion.Application.Interfaces.IMilvonionRepositoryBase{Milvonion.Domain.Role})">
+        <member name="M:Milvonion.Application.Features.Roles.DeleteRole.DeleteRoleCommandHandler.#ctor(Milvonion.Application.Interfaces.IMilvonionRepositoryBase{Milvonion.Domain.Role},Milvonion.Application.Interfaces.IPrivilegeGuard)">
             <summary>
             Handles the deletion of the role.
             </summary>
             <param name="RoleRepository"></param>
+            <param name="PrivilegeGuard"></param>
         </member>
         <member name="P:Milvonion.Application.Features.Roles.DeleteRole.DeleteRoleCommandHandler.RoleRepository">
+            <summary></summary>
+        </member>
+        <member name="P:Milvonion.Application.Features.Roles.DeleteRole.DeleteRoleCommandHandler.PrivilegeGuard">
             <summary></summary>
         </member>
         <member name="M:Milvonion.Application.Features.Roles.DeleteRole.DeleteRoleCommandHandler.Handle(Milvonion.Application.Features.Roles.DeleteRole.DeleteRoleCommand,System.Threading.CancellationToken)">
@@ -3496,18 +3506,23 @@
             </summary>
             <param name="RoleRepository"></param>
             <param name="RolePermissionRelationRepository"></param>
+            <param name="PrivilegeGuard"></param>
         </member>
-        <member name="M:Milvonion.Application.Features.Roles.UpdateRole.UpdateRoleCommandHandler.#ctor(Milvonion.Application.Interfaces.IMilvonionRepositoryBase{Milvonion.Domain.Role},Milvonion.Application.Interfaces.IMilvonionRepositoryBase{Milvonion.Domain.RolePermissionRelation})">
+        <member name="M:Milvonion.Application.Features.Roles.UpdateRole.UpdateRoleCommandHandler.#ctor(Milvonion.Application.Interfaces.IMilvonionRepositoryBase{Milvonion.Domain.Role},Milvonion.Application.Interfaces.IMilvonionRepositoryBase{Milvonion.Domain.RolePermissionRelation},Milvonion.Application.Interfaces.IPrivilegeGuard)">
             <summary>
             Handles the update of the role.
             </summary>
             <param name="RoleRepository"></param>
             <param name="RolePermissionRelationRepository"></param>
+            <param name="PrivilegeGuard"></param>
         </member>
         <member name="P:Milvonion.Application.Features.Roles.UpdateRole.UpdateRoleCommandHandler.RoleRepository">
             <summary></summary>
         </member>
         <member name="P:Milvonion.Application.Features.Roles.UpdateRole.UpdateRoleCommandHandler.RolePermissionRelationRepository">
+            <summary></summary>
+        </member>
+        <member name="P:Milvonion.Application.Features.Roles.UpdateRole.UpdateRoleCommandHandler.PrivilegeGuard">
             <summary></summary>
         </member>
         <member name="M:Milvonion.Application.Features.Roles.UpdateRole.UpdateRoleCommandHandler.Handle(Milvonion.Application.Features.Roles.UpdateRole.UpdateRoleCommand,System.Threading.CancellationToken)">
@@ -3572,18 +3587,23 @@
             </summary>
             <param name="UserRepository"></param>
             <param name="UserManager"></param>
+            <param name="PrivilegeGuard"></param>
         </member>
-        <member name="M:Milvonion.Application.Features.Users.CreateUser.CreateUserCommandHandler.#ctor(Milvonion.Application.Interfaces.IMilvonionRepositoryBase{Milvonion.Domain.User},Milvasoft.Identity.Abstract.IMilvaUserManager{Milvonion.Domain.User,System.Int32})">
+        <member name="M:Milvonion.Application.Features.Users.CreateUser.CreateUserCommandHandler.#ctor(Milvonion.Application.Interfaces.IMilvonionRepositoryBase{Milvonion.Domain.User},Milvasoft.Identity.Abstract.IMilvaUserManager{Milvonion.Domain.User,System.Int32},Milvonion.Application.Interfaces.IPrivilegeGuard)">
             <summary>
             Handles the creation of the user.
             </summary>
             <param name="UserRepository"></param>
             <param name="UserManager"></param>
+            <param name="PrivilegeGuard"></param>
         </member>
         <member name="P:Milvonion.Application.Features.Users.CreateUser.CreateUserCommandHandler.UserRepository">
             <summary></summary>
         </member>
         <member name="P:Milvonion.Application.Features.Users.CreateUser.CreateUserCommandHandler.UserManager">
+            <summary></summary>
+        </member>
+        <member name="P:Milvonion.Application.Features.Users.CreateUser.CreateUserCommandHandler.PrivilegeGuard">
             <summary></summary>
         </member>
         <member name="M:Milvonion.Application.Features.Users.CreateUser.CreateUserCommandHandler.Handle(Milvonion.Application.Features.Users.CreateUser.CreateUserCommand,System.Threading.CancellationToken)">
@@ -3614,19 +3634,24 @@
             </summary>
             <param name="UserRepository"></param>
             <param name="SecurityStampStore"></param>
+            <param name="PrivilegeGuard"></param>
         </member>
-        <member name="M:Milvonion.Application.Features.Users.DeleteUser.DeleteUserCommandHandler.#ctor(Milvonion.Application.Interfaces.IMilvonionRepositoryBase{Milvonion.Domain.User},Milvonion.Application.Interfaces.ISecurityStampStore)">
+        <member name="M:Milvonion.Application.Features.Users.DeleteUser.DeleteUserCommandHandler.#ctor(Milvonion.Application.Interfaces.IMilvonionRepositoryBase{Milvonion.Domain.User},Milvonion.Application.Interfaces.ISecurityStampStore,Milvonion.Application.Interfaces.IPrivilegeGuard)">
             <summary>
             Handles the deletion of the user. The revocation stamp is rotated after the delete, so the deleted user's access
             tokens are rejected at once instead of living on in the stamp cache.
             </summary>
             <param name="UserRepository"></param>
             <param name="SecurityStampStore"></param>
+            <param name="PrivilegeGuard"></param>
         </member>
         <member name="P:Milvonion.Application.Features.Users.DeleteUser.DeleteUserCommandHandler.UserRepository">
             <summary></summary>
         </member>
         <member name="P:Milvonion.Application.Features.Users.DeleteUser.DeleteUserCommandHandler.SecurityStampStore">
+            <summary></summary>
+        </member>
+        <member name="P:Milvonion.Application.Features.Users.DeleteUser.DeleteUserCommandHandler.PrivilegeGuard">
             <summary></summary>
         </member>
         <member name="M:Milvonion.Application.Features.Users.DeleteUser.DeleteUserCommandHandler.Handle(Milvonion.Application.Features.Users.DeleteUser.DeleteUserCommand,System.Threading.CancellationToken)">
@@ -3750,10 +3775,12 @@
             <param name="UserSessionHistoriesRepository"></param>
             <param name="SecurityStampStore"></param>
             <param name="TransactionRunner"></param>
+            <param name="PrivilegeGuard"></param>
+            <param name="CurrentUser"></param>
             <param name="MilvaIdentityOptions"></param>
             <param name="MilvaPasswordHasher"></param>
         </member>
-        <member name="M:Milvonion.Application.Features.Users.UpdateUser.UpdateUserCommandHandler.#ctor(Milvonion.Application.Interfaces.IMilvonionRepositoryBase{Milvonion.Domain.User},Milvonion.Application.Interfaces.IMilvonionRepositoryBase{Milvonion.Domain.UserRoleRelation},Milvonion.Application.Interfaces.IMilvonionRepositoryBase{Milvonion.Domain.UserSession},Milvonion.Application.Interfaces.IMilvonionRepositoryBase{Milvonion.Domain.UserSessionHistory},Milvonion.Application.Interfaces.ISecurityStampStore,Milvonion.Application.Interfaces.ITransactionRunner,System.Lazy{Milvasoft.Identity.Concrete.Options.MilvaIdentityOptions},System.Lazy{Milvasoft.Identity.Abstract.IMilvaPasswordHasher})">
+        <member name="M:Milvonion.Application.Features.Users.UpdateUser.UpdateUserCommandHandler.#ctor(Milvonion.Application.Interfaces.IMilvonionRepositoryBase{Milvonion.Domain.User},Milvonion.Application.Interfaces.IMilvonionRepositoryBase{Milvonion.Domain.UserRoleRelation},Milvonion.Application.Interfaces.IMilvonionRepositoryBase{Milvonion.Domain.UserSession},Milvonion.Application.Interfaces.IMilvonionRepositoryBase{Milvonion.Domain.UserSessionHistory},Milvonion.Application.Interfaces.ISecurityStampStore,Milvonion.Application.Interfaces.ITransactionRunner,Milvonion.Application.Interfaces.IPrivilegeGuard,Milvonion.Application.Interfaces.ICurrentUser,System.Lazy{Milvasoft.Identity.Concrete.Options.MilvaIdentityOptions},System.Lazy{Milvasoft.Identity.Abstract.IMilvaPasswordHasher})">
             <summary>
             Handles the update of the user. The changes and the session revocation commit together
             (<see cref="T:Milvonion.Application.Interfaces.ITransactionRunner"/>); the revocation stamp is rotated after the commit, so a concurrent request cannot
@@ -3765,6 +3792,8 @@
             <param name="UserSessionHistoriesRepository"></param>
             <param name="SecurityStampStore"></param>
             <param name="TransactionRunner"></param>
+            <param name="PrivilegeGuard"></param>
+            <param name="CurrentUser"></param>
             <param name="MilvaIdentityOptions"></param>
             <param name="MilvaPasswordHasher"></param>
         </member>
@@ -3786,6 +3815,12 @@
         <member name="P:Milvonion.Application.Features.Users.UpdateUser.UpdateUserCommandHandler.TransactionRunner">
             <summary></summary>
         </member>
+        <member name="P:Milvonion.Application.Features.Users.UpdateUser.UpdateUserCommandHandler.PrivilegeGuard">
+            <summary></summary>
+        </member>
+        <member name="P:Milvonion.Application.Features.Users.UpdateUser.UpdateUserCommandHandler.CurrentUser">
+            <summary></summary>
+        </member>
         <member name="P:Milvonion.Application.Features.Users.UpdateUser.UpdateUserCommandHandler.MilvaIdentityOptions">
             <summary></summary>
         </member>
@@ -3794,6 +3829,12 @@
         </member>
         <member name="M:Milvonion.Application.Features.Users.UpdateUser.UpdateUserCommandHandler.Handle(Milvonion.Application.Features.Users.UpdateUser.UpdateUserCommand,System.Threading.CancellationToken)">
             <inheritdoc/>
+        </member>
+        <member name="M:Milvonion.Application.Features.Users.UpdateUser.UpdateUserCommandHandler.IsAllowedAsync(Milvonion.Application.Features.Users.UpdateUser.UpdateUserCommand,System.Threading.CancellationToken)">
+            <summary>
+            The caller can change only a user whose permissions they hold, and can assign only roles whose permissions they hold.
+            Nobody changes their own roles, and another manager's password is reset only by a super admin.
+            </summary>
         </member>
         <member name="T:Milvonion.Application.Features.Users.UpdateUser.UpdateUserCommandValidator">
             <summary>
@@ -4091,6 +4132,45 @@
             </summary>
             <returns></returns>
         </member>
+        <member name="T:Milvonion.Application.Interfaces.IPrivilegeGuard">
+            <summary>
+            Stops privilege escalation through the user and role management handlers: a caller can hand out or manage only what
+            they hold themselves, so only a super admin can give, edit or take away the super admin role and permission. The
+            caller's permissions are read from the database (their current roles), not from the token.
+            </summary>
+        </member>
+        <member name="M:Milvonion.Application.Interfaces.IPrivilegeGuard.IsSuperAdminAsync(System.Threading.CancellationToken)">
+            <summary>
+            True when the caller holds the super admin permission.
+            </summary>
+            <param name="cancellationToken"></param>
+            <returns></returns>
+        </member>
+        <member name="M:Milvonion.Application.Interfaces.IPrivilegeGuard.CanGrantPermissionsAsync(System.Collections.Generic.IEnumerable{System.Int32},System.Threading.CancellationToken)">
+            <summary>
+            True when the caller holds every given permission.
+            </summary>
+            <param name="permissionIds"></param>
+            <param name="cancellationToken"></param>
+            <returns></returns>
+        </member>
+        <member name="M:Milvonion.Application.Interfaces.IPrivilegeGuard.CanManageRolesAsync(System.Collections.Generic.IEnumerable{System.Int32},System.Threading.CancellationToken)">
+            <summary>
+            True when the caller holds every permission the given roles carry: required to assign, edit or delete a role.
+            </summary>
+            <param name="roleIds"></param>
+            <param name="cancellationToken"></param>
+            <returns></returns>
+        </member>
+        <member name="M:Milvonion.Application.Interfaces.IPrivilegeGuard.CanManageUserAsync(System.Int32,System.Threading.CancellationToken)">
+            <summary>
+            True when the caller holds every permission the given user has through their roles: required to edit, lock or delete
+            the user. A user that does not exist has no permissions.
+            </summary>
+            <param name="userId"></param>
+            <param name="cancellationToken"></param>
+            <returns></returns>
+        </member>
         <member name="T:Milvonion.Application.Interfaces.ISecurityStampStore">
             <summary>
             Per-user revocation stamp store. The stamp is the source of truth for "are this user's tokens
@@ -4113,7 +4193,8 @@
             Rotates the user's stamp (new value persisted to the database and written through to the cache), instantly
             invalidating every access token that carried the old stamp. Called on password change, role change, lock
             and deletion. Call it after the transaction that revokes the sessions has committed (never inside it), so a
-            concurrent request can never re-cache the old stamp.
+            concurrent request can never re-cache the old stamp. Throws <see cref="T:System.InvalidOperationException"/> when the old
+            stamp could not be removed from the cache (Redis unreachable), i.e. when the revocation may not have taken effect.
             </summary>
             <param name="userId"></param>
             <param name="cancellationToken"></param>
@@ -4660,10 +4741,45 @@
             </summary>
             <returns></returns>
         </member>
+        <member name="F:Milvonion.Application.Utils.Extensions.MilvonionExtensions._nonProductionEnvironments">
+            <summary>
+            <c>MILVA_ENV</c> values that are explicitly not production. Anything else (missing, empty, misspelled, "prod",
+            "production") counts as production, so a deployment that forgets the variable fails closed.
+            </summary>
+        </member>
+        <member name="F:Milvonion.Application.Utils.Extensions.MilvonionExtensions._developerEnvironments">
+            <summary>
+            <c>MILVA_ENV</c> values of a developer's own machine (or the integration tests). Only these open the developer tools.
+            </summary>
+        </member>
         <member name="M:Milvonion.Application.Utils.Extensions.MilvonionExtensions.IsCurrentEnvProduction">
             <summary>
-            Checks if the current environment is production.
+            Checks if the current environment is production. Fails closed: true unless <c>MILVA_ENV</c> is explicitly one of
+            the known non-production values (dev, local, test).
             </summary>
+            <returns></returns>
+        </member>
+        <member name="M:Milvonion.Application.Utils.Extensions.MilvonionExtensions.IsProductionEnvironment(System.String)">
+            <summary>
+            <see cref="M:Milvonion.Application.Utils.Extensions.MilvonionExtensions.IsCurrentEnvProduction"/> for the given <c>MILVA_ENV</c> value.
+            </summary>
+            <param name="milvaEnvironment"></param>
+            <returns></returns>
+        </member>
+        <member name="M:Milvonion.Application.Utils.Extensions.MilvonionExtensions.AreDeveloperToolsEnabled">
+            <summary>
+            The developer tools (the Developer controller: database reset, seed, init, export and import) are open only on a
+            developer machine: <c>MILVA_ENV</c> is dev or local and the host runs in the ASP.NET Core Development environment.
+            A deployed image runs in Production, so a wrong or missing <c>MILVA_ENV</c> alone cannot open them.
+            </summary>
+            <returns></returns>
+        </member>
+        <member name="M:Milvonion.Application.Utils.Extensions.MilvonionExtensions.AreDeveloperToolsEnabled(System.String,System.String)">
+            <summary>
+            <see cref="M:Milvonion.Application.Utils.Extensions.MilvonionExtensions.AreDeveloperToolsEnabled"/> for the given <c>MILVA_ENV</c> and host environment name.
+            </summary>
+            <param name="milvaEnvironment"></param>
+            <param name="hostEnvironment"></param>
             <returns></returns>
         </member>
         <member name="M:Milvonion.Application.Utils.Extensions.MilvonionExtensions.GenerateMetadata(System.IServiceProvider)">
@@ -5072,6 +5188,22 @@
             <summary>
             Prefix of every Redis key the application writes (the project name by default). Two applications that share one
             Redis (an API and its admin API, two environments on one server) must use different prefixes.
+            </summary>
+        </member>
+        <member name="T:Milvonion.Application.Utils.Models.DeveloperSeedOptions">
+            <summary>
+            Settings of the development seed (configuration section <see cref="F:Milvonion.Application.Utils.Models.DeveloperSeedOptions.SectionName"/>).
+            </summary>
+        </member>
+        <member name="F:Milvonion.Application.Utils.Models.DeveloperSeedOptions.SectionName">
+            <summary>
+            Configuration section of the options.
+            </summary>
+        </member>
+        <member name="P:Milvonion.Application.Utils.Models.DeveloperSeedOptions.Password">
+            <summary>
+            Password of every user the development seed creates (the root user included). Set it with user secrets, never in a
+            committed file. When it is empty the seed generates a random password and writes it to the console.
             </summary>
         </member>
         <member name="T:Milvonion.Application.Utils.Models.IdempotencyClaim">

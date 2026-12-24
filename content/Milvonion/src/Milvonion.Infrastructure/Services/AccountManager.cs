@@ -74,8 +74,8 @@ public class AccountManager(IMilvonionRepositoryBase<UserSession> userSessionRep
         {
             UserName = user.UserName,
             UserId = user.Id,
-            AccessToken = milvaToken.AccessToken,
-            RefreshToken = milvaToken.RefreshToken,
+            AccessToken = SessionTokenHash.Of(milvaToken.AccessToken),
+            RefreshToken = SessionTokenHash.Of(milvaToken.RefreshToken),
             ExpiryDate = DateTime.UtcNow.AddSeconds(milvaToken.RefreshTokenExpiresIn),
             DeviceId = deviceId,
             IpAddress = _httpContextAccessor.HttpContext.GetIpAddress()

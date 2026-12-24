@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Milvasoft.Attributes.Annotations;
 using Milvasoft.Core.EntityBases.Concrete.Auditing;
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using System.Linq.Expressions;
 
@@ -20,13 +21,15 @@ public class UserSession : AuditableEntity<long>
     public string UserName { get; set; }
 
     /// <summary>
-    /// Gets or sets the access token.
+    /// Hash of the access token (<see cref="SessionTokenHash"/>), never the token itself.
     /// </summary>
+    [MaxLength(SessionTokenHash.Length)]
     public string AccessToken { get; set; }
 
     /// <summary>
-    /// Gets or sets the refresh token.
+    /// Hash of the refresh token (<see cref="SessionTokenHash"/>), never the token itself.
     /// </summary>
+    [MaxLength(SessionTokenHash.Length)]
     public string RefreshToken { get; set; }
 
     /// <summary>

@@ -114,7 +114,6 @@ public class ConstantsTests
         MessageKey.Minutes.Should().Be(nameof(MessageKey.Minutes));
         MessageKey.Seconds.Should().Be(nameof(MessageKey.Seconds));
         MessageKey.Locked.Should().Be(nameof(MessageKey.Locked));
-        MessageKey.LockWarning.Should().Be(nameof(MessageKey.LockWarning));
         MessageKey.NamespaceNotFound.Should().Be(nameof(MessageKey.NamespaceNotFound));
         MessageKey.ResourceGroupNotFound.Should().Be(nameof(MessageKey.ResourceGroupNotFound));
         MessageKey.ContentNotFound.Should().Be(nameof(MessageKey.ContentNotFound));

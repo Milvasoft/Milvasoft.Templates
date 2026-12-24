@@ -160,4 +160,9 @@ catch (Exception ex)
 {
     Log.Logger.Error(ex, "Error ");
     Console.WriteLine(ex.Message);
+
+    // A failed startup must not look like a clean stop, or the container platform reports success. The EF Core tools stop the
+    // host with this exception on purpose (dotnet ef).
+    if (ex is not HostAbortedException)
+        Environment.ExitCode = 1;
 }

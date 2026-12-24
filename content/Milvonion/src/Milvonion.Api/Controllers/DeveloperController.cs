@@ -1,4 +1,5 @@
 ﻿using Asp.Versioning;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Milvasoft.Components.Rest.MilvaResponse;
 using Milvonion.Api.Utils;
@@ -10,12 +11,14 @@ using Milvonion.Application.Utils.PermissionManager;
 namespace Milvonion.Api.Controllers;
 
 /// <summary>
-/// Developer endpoints. Every endpoint requires a super admin and is disabled in production.
+/// Developer endpoints, open only on a developer machine (<see cref="DeveloperToolsOnlyAttribute"/>, 404 elsewhere). They require
+/// a super admin, except the two that create the first one on an empty database.
 /// </summary>
 [ApiController]
 [Route(GlobalConstant.FullRoute)]
 [ApiVersion(GlobalConstant.CurrentApiVersion)]
 [ApiExplorerSettings(GroupName = "v1.0")]
+[DeveloperToolsOnly]
 [Auth(PermissionCatalog.App.SuperAdmin)]
 public class DeveloperController(IDeveloperService developerService) : ControllerBase
 {
@@ -29,12 +32,12 @@ public class DeveloperController(IDeveloperService developerService) : Controlle
     public Task<Response> MigrateAsync() => _developerService.ResetDatabaseAsync();
 
     /// <summary>
-    /// Seeds data for development purposes. Accepts the documentation token before the root user exists (no stamp check);
-    /// it seeds only an empty database ("Already seeded!" otherwise).
+    /// Seeds data for development purposes. Anonymous, because no user exists before it runs; it seeds only an empty database
+    /// ("Already seeded!" otherwise).
     /// </summary>
     /// <returns></returns>
     [HttpPost("database/seed")]
-    [SkipSessionStampValidation]
+    [AllowAnonymous]
     public Task<Response> SeedDataAsync() => _developerService.SeedDevelopmentDataAsync();
 
     /// <summary>
@@ -45,12 +48,12 @@ public class DeveloperController(IDeveloperService developerService) : Controlle
     public Task<Response> SeedFakeDataAsync(bool sameData = true, string locale = "tr") => _developerService.SeedFakeDataAsync(sameData, locale);
 
     /// <summary>
-    /// Initial migration operation. Accepts the documentation token before the root user exists (no stamp check);
-    /// it initializes only an uninitialized database ("Already initialized!" otherwise).
+    /// Initial migration operation. Anonymous, because no user exists before it runs; it initializes only an uninitialized
+    /// database ("Already initialized!" otherwise).
     /// </summary>
     /// <returns></returns>
     [HttpPost("database/init")]
-    [SkipSessionStampValidation]
+    [AllowAnonymous]
     public async Task<Response> InitDatabaseAsync() => await _developerService.InitDatabaseAsync();
 
     /// <summary>
