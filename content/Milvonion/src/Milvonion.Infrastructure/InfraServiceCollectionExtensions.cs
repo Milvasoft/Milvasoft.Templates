@@ -45,10 +45,12 @@ public static class InfraServiceCollectionExtensions
         services.AddScoped<ICurrentUser, CurrentUser>();
         services.AddScoped<ISecurityStampStore, SecurityStampStore>();
         services.AddScoped<IPermissionManager, PermissionManager>();
+        services.AddScoped<IPrivilegeGuard, PrivilegeGuard>();
         services.AddScoped<IAccountManager, AccountManager>();
         services.AddScoped<ILookupService, LookupService>();
         services.AddScoped<IUIService, UIService>();
         services.AddScoped<IDeveloperService, DeveloperService>();
+        services.AddSingleton(configurationManager.GetSection(DeveloperSeedOptions.SectionName).Get<DeveloperSeedOptions>() ?? new DeveloperSeedOptions());
         services.AddScoped<IExportService, ExportService>();
         services.AddScoped<INotificationService, NotificationService>();
         services.AddScoped<IFeatureFlagService, FeatureFlagService>();

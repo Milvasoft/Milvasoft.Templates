@@ -35,6 +35,9 @@ END $$;
 -- Seed modification prevention trigger
 CREATE OR REPLACE FUNCTION prevent_seed_modification()
 RETURNS TRIGGER AS $$
+DECLARE
+    -- What a sign in, a password change and a token revocation write to the root user's row.
+    account_columns TEXT[] := ARRAY['AccessFailedCount', 'LockoutEnd', 'PasswordHash', 'SecurityStamp', 'SessionStamp', 'LastModificationDate', 'LastModifierUserName'];
 BEGIN
 
     IF TG_OP = 'INSERT' THEN
@@ -43,6 +46,11 @@ BEGIN
         END IF;
     ELSIF TG_OP = 'UPDATE' THEN
         IF NEW."Id" < 21 THEN
+            -- The root user signs in, is locked out and changes its password like other users. The rest of its row stays protected.
+            IF TG_TABLE_NAME = 'Users' AND to_jsonb(NEW) - account_columns = to_jsonb(OLD) - account_columns THEN
+                RETURN NEW;
+            END IF;
+
             RAISE EXCEPTION 'Seed records cannot be modified.';
         END IF;
     ELSIF TG_OP = 'DELETE' THEN

@@ -2,18 +2,12 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using Milvasoft.Core.MultiLanguage.Manager;
-using Milvasoft.Identity.Concrete.Options;
-using Milvasoft.Identity.TokenProvider.AuthToken;
 using Milvasoft.Localization;
-using Milvonion.Application.Interfaces;
 using Milvonion.Application.Utils.Constants;
 using Milvonion.Application.Utils.Extensions;
-using Milvonion.Application.Utils.PermissionManager;
-using Milvonion.Domain.Enums;
 using Milvonion.Infrastructure.Persistence.Context;
 using Scalar.AspNetCore;
 using System.Globalization;
-using System.Security.Claims;
 
 namespace Milvonion.Api.AppStartup;
 
@@ -39,12 +33,9 @@ public static partial class StartupExtensions
         {
             options.WithOpenApiRoutePattern($"/{GlobalConstant.RoutePrefix}/docs/v1.0/docs.json");
             options.WithDefaultHttpClient(ScalarTarget.JavaScript, ScalarClient.Axios);
-            options.AddHttpAuthentication("Bearer", auth =>
-            {
-                auth.Token = GenerateTokenForUI(app);
-            });
 
-            //UI
+            // The page carries no token: anyone who can open it would get the token's rights. Readers sign in (account/login)
+            // and paste their own access token.
             options.WithTitle("Milvonion Api Reference")
                        .WithFavicon("https://demo.milvasoft.com/api/favicon.ico")
                        .WithDocumentDownloadType(DocumentDownloadType.None)
@@ -54,43 +45,6 @@ public static partial class StartupExtensions
         }).AllowAnonymous();
 
         return app;
-
-        static string GenerateTokenForUI(WebApplication app)
-        {
-            var identityOptions = app.Services.GetRequiredService<MilvaIdentityOptions>();
-
-            var tokenManager = new MilvaTokenManager(identityOptions, null);
-
-            var roleClaim = new Claim(ClaimTypes.Role, PermissionCatalog.App.SuperAdmin);
-            var userTypeClaim = new Claim(GlobalConstant.UserTypeClaimName, UserType.Manager.ToString());
-            var userClaim = new Claim(ClaimTypes.Name, GlobalConstant.RootUsername);
-            var userIdClaim = new Claim(GlobalConstant.UserIdClaimName, "1");
-
-            // Tokens without a valid security stamp are rejected by SecurityStampValidationMiddleware, so the documentation
-            // token carries the root user's (id 1) current stamp. The token is built each time the documentation page is
-            // served, so after the root user is seeded (database/init or database/seed, which accept this token without a
-            // stamp check) a reload of the page hands out a working token.
-            var stampClaim = new Claim(GlobalConstant.SessionStampClaimName, ResolveStamp(app));
-
-            var accessToken = tokenManager.GenerateToken(expired: DateTime.UtcNow.AddYears(1), issuer: null, userClaim, userIdClaim, roleClaim, userTypeClaim, stampClaim);
-
-            return accessToken;
-        }
-
-        static string ResolveStamp(WebApplication app)
-        {
-            try
-            {
-                using var scope = app.Services.CreateScope();
-
-                return scope.ServiceProvider.GetRequiredService<ISecurityStampStore>().GetOrCreateAsync(1).GetAwaiter().GetResult();
-            }
-            catch
-            {
-                // No database or schema yet: the token only reaches the endpoints that skip the stamp check.
-                return string.Empty;
-            }
-        }
     }
 
     /// <summary>

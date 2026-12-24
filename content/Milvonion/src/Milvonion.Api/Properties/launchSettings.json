@@ -5,7 +5,8 @@
       "launchBrowser": true,
       "launchUrl": "xrouteprefixx/documentation/index.html",
       "environmentVariables": {
-        "ASPNETCORE_ENVIRONMENT": "Development"
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "MILVA_ENV": "dev"
       },
       "dotnetRunMessages": true,
       "applicationUrl": "http://localhost:xhttpportxx"
@@ -15,7 +16,8 @@
       "launchBrowser": true,
       "launchUrl": "xrouteprefixx/documentation/index.html",
       "environmentVariables": {
-        "ASPNETCORE_ENVIRONMENT": "Development"
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "MILVA_ENV": "dev"
       },
       "dotnetRunMessages": true,
       "applicationUrl": "https://localhost:xhttpsportxx;http://localhost:xhttpportxx"
@@ -25,7 +27,8 @@
       "launchBrowser": true,
       "launchUrl": "xrouteprefixx/documentation/index.html",
       "environmentVariables": {
-        "ASPNETCORE_ENVIRONMENT": "Development"
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "MILVA_ENV": "dev"
       }
     },
     "Container (Dockerfile)": {
@@ -33,6 +36,8 @@
       "launchBrowser": true,
       "launchUrl": "{Scheme}://{ServiceHost}:{ServicePort}/xrouteprefixx/documentation/index.html",
       "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "MILVA_ENV": "dev",
         "ASPNETCORE_HTTPS_PORTS": "xhttpsportxx",
         "ASPNETCORE_HTTP_PORTS": "xhttpportxx"
       },
@@ -44,7 +49,8 @@
       "launchBrowser": true,
       "launchUrl": "xrouteprefixx/documentation/index.html",
       "environmentVariables": {
-        "ASPNETCORE_ENVIRONMENT": "Development"
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "MILVA_ENV": "dev"
       },
       "applicationUrl": "http://localhost:5079"
     }

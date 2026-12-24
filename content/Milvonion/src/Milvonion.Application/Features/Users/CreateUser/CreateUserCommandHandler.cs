@@ -13,16 +13,23 @@ namespace Milvonion.Application.Features.Users.CreateUser;
 /// </summary>
 /// <param name="UserRepository"></param>
 /// <param name="UserManager"></param>
+/// <param name="PrivilegeGuard"></param>
 [UserActivityTrack(UserActivity.CreateUser)]
 public record CreateUserCommandHandler(IMilvonionRepositoryBase<User> UserRepository,
-                                       IMilvaUserManager<User, int> UserManager) : IInterceptable, ICommandHandler<CreateUserCommand, int>
+                                       IMilvaUserManager<User, int> UserManager,
+                                       IPrivilegeGuard PrivilegeGuard) : IInterceptable, ICommandHandler<CreateUserCommand, int>
 {
     private readonly IMilvonionRepositoryBase<User> _userRepository = UserRepository;
     private readonly IMilvaUserManager<User, int> _userManager = UserManager;
+    private readonly IPrivilegeGuard _privilegeGuard = PrivilegeGuard;
 
     /// <inheritdoc/>
     public async Task<Response<int>> Handle(CreateUserCommand request, CancellationToken cancellationToken)
     {
+        // The assigned roles cannot carry permissions the caller does not hold.
+        if (!await _privilegeGuard.CanManageRolesAsync(request.RoleIdList, cancellationToken))
+            return Response<int>.Error(0, MessageKey.Forbidden);
+
         var user = request.Adapt<User>();
 
         var errorMessageForUserName = _userManager.ValidateUserName(user.UserName);

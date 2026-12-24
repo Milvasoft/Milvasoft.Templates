@@ -28,7 +28,7 @@ public record LogoutCommandHandler(IMilvonionRepositoryBase<UserSession> UserSes
 
         var currentToken = _httpContextAccessor.GetTokenFromHeader();
 
-        if (currentSession == null || currentSession.AccessToken != currentToken || !_httpContextAccessor.IsCurrentUser(currentSession.UserName))
+        if (currentSession == null || !SessionTokenHash.Matches(currentSession.AccessToken, currentToken) || !_httpContextAccessor.IsCurrentUser(currentSession.UserName))
             return Response.Error(MessageKey.Unauthorized);
 
         await _userSessionRepository.DeleteAsync(currentSession, cancellationToken);

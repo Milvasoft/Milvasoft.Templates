@@ -11,18 +11,28 @@ namespace Milvonion.Application.Features.Roles.UpdateRole;
 /// </summary>
 /// <param name="RoleRepository"></param>
 /// <param name="RolePermissionRelationRepository"></param>
+/// <param name="PrivilegeGuard"></param>
 [Log]
 [Transaction]
 [UserActivityTrack(UserActivity.UpdateRole)]
 public record UpdateRoleCommandHandler(IMilvonionRepositoryBase<Role> RoleRepository,
-                                       IMilvonionRepositoryBase<RolePermissionRelation> RolePermissionRelationRepository) : IInterceptable, ICommandHandler<UpdateRoleCommand, int>
+                                       IMilvonionRepositoryBase<RolePermissionRelation> RolePermissionRelationRepository,
+                                       IPrivilegeGuard PrivilegeGuard) : IInterceptable, ICommandHandler<UpdateRoleCommand, int>
 {
     private readonly IMilvonionRepositoryBase<Role> _roleRepository = RoleRepository;
     private readonly IMilvonionRepositoryBase<RolePermissionRelation> _rolePermissionRelationRepository = RolePermissionRelationRepository;
+    private readonly IPrivilegeGuard _privilegeGuard = PrivilegeGuard;
 
     /// <inheritdoc/>
     public async Task<Response<int>> Handle(UpdateRoleCommand request, CancellationToken cancellationToken)
     {
+        // The caller can edit only a role whose current permissions they hold, and cannot add permissions they do not hold.
+        if (!await _privilegeGuard.CanManageRolesAsync([request.Id], cancellationToken))
+            return Response<int>.Error(0, MessageKey.Forbidden);
+
+        if (request.PermissionIdList.IsUpdated && !await _privilegeGuard.CanGrantPermissionsAsync(request.PermissionIdList.Value, cancellationToken))
+            return Response<int>.Error(0, MessageKey.Forbidden);
+
         var setPropertyBuilder = _roleRepository.GetUpdatablePropertiesBuilder(request);
 
         await _roleRepository.ExecuteUpdateAsync(request.Id, setPropertyBuilder, cancellationToken: cancellationToken);

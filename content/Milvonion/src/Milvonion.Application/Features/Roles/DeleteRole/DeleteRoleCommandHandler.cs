@@ -9,11 +9,14 @@ namespace Milvonion.Application.Features.Roles.DeleteRole;
 /// Handles the deletion of the role.
 /// </summary>
 /// <param name="RoleRepository"></param>
+/// <param name="PrivilegeGuard"></param>
 [Log]
 [UserActivityTrack(UserActivity.DeleteRole)]
-public record DeleteRoleCommandHandler(IMilvonionRepositoryBase<Role> RoleRepository) : IInterceptable, ICommandHandler<DeleteRoleCommand, int>
+public record DeleteRoleCommandHandler(IMilvonionRepositoryBase<Role> RoleRepository,
+                                       IPrivilegeGuard PrivilegeGuard) : IInterceptable, ICommandHandler<DeleteRoleCommand, int>
 {
     private readonly IMilvonionRepositoryBase<Role> _roleRepository = RoleRepository;
+    private readonly IPrivilegeGuard _privilegeGuard = PrivilegeGuard;
 
     /// <inheritdoc/>
     public async Task<Response<int>> Handle(DeleteRoleCommand request, CancellationToken cancellationToken)
@@ -22,6 +25,9 @@ public record DeleteRoleCommandHandler(IMilvonionRepositoryBase<Role> RoleReposi
 
         if (role == null)
             return Response<int>.Error(0, MessageKey.RoleNotFound);
+
+        if (!await _privilegeGuard.CanManageRolesAsync([request.RoleId], cancellationToken))
+            return Response<int>.Error(0, MessageKey.Forbidden);
 
         await _roleRepository.DeleteAsync(role, cancellationToken: cancellationToken);
 

@@ -4,7 +4,7 @@ This document is a guide to what you need to know about the project.
 
 ## Tech Stack
 
-- .Net 10
+- .Net 11
 - PostgreSql
 - Redis (cache, token revocation stamps, feature flags, rate limits)
 - Serilog (Console, Seq, OpenTelemetry)
@@ -47,7 +47,8 @@ docker compose up -d
 | `OpenTelemetry:CollectorUrl` | `OpenTelemetry__CollectorUrl` | OTLP gRPC endpoint of the collector (e.g. `http://otel-collector:4317`). Empty disables OpenTelemetry. |
 | `Milvasoft:Identity:Token:SymmetricPublicKey` | `Milvasoft__Identity__Token__SymmetricPublicKey` | Secret. HMAC-SHA256 signing key of the access tokens (at least 32 characters), see [Secrets](#secrets). |
 | `Milvasoft:FileOperations:Json:EncryptionKey` | `Milvasoft__FileOperations__Json__EncryptionKey` | Secret. AES key of Milvasoft's encrypted JSON file operations (exactly 16, 24 or 32 characters); only read once a project adds `Milvasoft.FileOperations`. |
-| - | `MILVA_ENV` | `dev`, `test` or `prod`, see [Environment](#environment-milva_env). |
+| `DeveloperSeed:Password` | `DeveloperSeed__Password` | Password of the users `database/seed` creates. Only for a developer machine (user secrets), see [Initial data](#5-initial-data). |
+| - | `MILVA_ENV` | `dev`, `local`, `test` or `prod`; anything else counts as production, see [Environment](#environment-milva_env). |
 
 #### Secrets
 
@@ -71,11 +72,11 @@ The integration tests give the key (and the connection strings) through environm
 The template ships without migrations. Create the initial one in the generated project before the first run (the migrations assembly is the Api project):
 
 ```
-dotnet tool install --global dotnet-ef --version 11.0.0-rc.3.*
+dotnet tool install --global dotnet-ef --version 11.0.1
 dotnet ef migrations add InitialCreate --project src/Milvonion.Api
 ```
 
-The dotnet-ef version follows the Entity Framework Core packages of the template (11.0.0-rc.3, pinned by Npgsql.EntityFrameworkCore.PostgreSQL). `InitialCreate` includes the `Users.SecurityStamp` column of the Milvasoft 11 `MilvaUser` (user tokens and 6 digit codes are bound to it; `IMilvaUserManager` rotates it when the password, email or phone number changes).
+The dotnet-ef version follows the Entity Framework Core packages of the template (11.0.1). `InitialCreate` includes the `Users.SecurityStamp` column of the Milvasoft 11 `MilvaUser` (user tokens and 6 digit codes are bound to it; `IMilvaUserManager` rotates it when the password, email or phone number changes).
 
 `MigrationHostedService` applies pending migrations on every startup (before the background jobs start), creates the missing feature flag rows, then loads the language and permission lists. Add a migration for every model change (`dotnet ef migrations add <Name> --project src/Milvonion.Api`).
 
@@ -84,6 +85,13 @@ A project generated from an earlier template version (Milvasoft 10) needs, after
 - `dotnet ef migrations add AddUserSecurityStamp --project src/Milvonion.Api` (adds the nullable column; do not backfill it, a null stamp keeps the tokens issued before the update valid);
 - if `Users.NormalizedUserName` / `NormalizedEmail` (or other `MilvaNormalize` columns) contain `ı` or `İ`: a migration that folds them to `I` the way `MilvaNormalize` does now, skipping rows whose new value would collide with an existing row (unique indexes);
 - no `Milvasoft:Identity:Password:Hasher:IterationCount` in the appsettings: the library default (PBKDF2-SHA512, 210000 iterations) applies, and the login upgrades older hashes (`CheckPassword(user, password, out rehashNeeded)` + `RehashPassword`).
+
+A project generated before the Milvasoft 12 update that takes over the changes of this version needs:
+
+- `dotnet ef migrations add HashSessionTokens --project src/Milvonion.Api` (64 character token columns in `UserSessions`, no token columns in `UserSessionHistories`). The old sessions hold plain tokens that no longer match, so delete them at the start of the migration's `Up` (`migrationBuilder.Sql("DELETE FROM \"UserSessions\";");`); every user signs in again;
+- in the same migration, the current `prevent_seed_modification` function of `StaticFiles/SQL/create_triggers.sql` as `CREATE OR REPLACE FUNCTION`. The old one blocks every update of the root user, and a login writes that row now, so without it the root user cannot sign in;
+- `[Filterable]` on every property the clients filter, sort or look up by;
+- `MILVA_ENV` set explicitly on every machine: a missing value now means production.
 
 ### 4. Run
 
@@ -95,35 +103,37 @@ The API documentation (Scalar) is at http://localhost:xhttpportxx/xrouteprefixx/
 
 ### 5. Initial data
 
-`POST /xrouteprefixx/v1.0/developer/database/init` seeds the root user, the super admin role, permissions, languages, UI data and the seed protection triggers, and returns the generated root password. `database/seed` seeds the same with development data: the root user, `admin` (Manager, SuperAdmin role) and `viewer` (AppUser, a `Viewer` role with every list permission), all with the password `Dev12345!` (`DeveloperService.DevelopmentPassword`, valid under the default password policy). The seed reports the first failing step (e.g. a password a stricter policy rejects) instead of success. Every developer endpoint requires a super admin token and is disabled when `MILVA_ENV=prod` (the Scalar UI sends a super admin token).
+`POST /xrouteprefixx/v1.0/developer/database/init` seeds the root user, the super admin role, permissions, languages, UI data and the seed protection triggers, and returns the generated root password. `database/seed` seeds the same with development data: the root user, `admin` (Manager, SuperAdmin role) and `viewer` (AppUser, a `Viewer` role with every list permission), all with one password. Set it once with `dotnet user-secrets set "DeveloperSeed:Password" "..." --project src/Milvonion.Api` (it must satisfy the password policy); without it the seed generates one and writes it to the console of the API. The seed reports the first failing step (e.g. a password a stricter policy rejects) instead of success.
 
-The documentation token is the root user's (id 1) and carries its current revocation stamp, built each time the page is served. Before the root user exists the stamp cannot be validated, so only `database/init` and `database/seed` (`[SkipSessionStampValidation]`; each one runs only on an empty database) accept it; reload the documentation page after seeding to get a token that works everywhere.
+The developer endpoints are open only on a developer machine (`[DeveloperToolsOnly]`): `MILVA_ENV` is `dev` or `local` **and** `ASPNETCORE_ENVIRONMENT` is `Development`, as in the launch profiles. Everywhere else they answer 404. They require a super admin, except `database/init` and `database/seed`: no user exists before they run, so they are anonymous, and each one runs only on an empty database.
+
+The documentation page carries no token. Sign in with `POST /xrouteprefixx/v1.0/account/login` and paste the access token into the page.
 
 ### First production database
 
-The production image sets `MILVA_ENV=prod`, so the developer endpoints (and `database/init`) are closed there. Initialize a new production database once, from a non-production environment pointed at it:
+The production image sets `MILVA_ENV=prod`, so the developer endpoints (and `database/init`) are closed there. Initialize a new production database once, from a developer machine pointed at it:
 
 1. Deploy the image (or run the API once) against the empty database: `MigrationHostedService` applies the migrations (the `InitialCreate` migration must exist).
-2. On a developer machine, run the API with `MILVA_ENV=dev` and `ConnectionStrings__DefaultConnectionString` set to the production database.
-3. Open the documentation page and call `POST /xrouteprefixx/v1.0/developer/database/init` with its token. Store the returned root password; it is generated once and never shown again (`init` refuses an initialized database).
+2. On a developer machine, run the API with `MILVA_ENV=dev`, `ASPNETCORE_ENVIRONMENT=Development` and `ConnectionStrings__DefaultConnectionString` set to the production database, listening on `localhost` only (`init` is anonymous).
+3. Call `POST /xrouteprefixx/v1.0/developer/database/init` (e.g. from the documentation page). Store the returned root password; it is generated once and never shown again (`init` refuses an initialized database).
 4. Stop the local API. From now on only `MILVA_ENV=prod` instances use that database.
 
-The seeded system rows (ids below 21 of `Users`, `Roles`, `Permissions`, `Languages`) are protected by database triggers; every other table starts its ids at 1.
+The seeded system rows (ids below 21 of `Users`, `Roles`, `Permissions`, `Languages`) are protected by database triggers (`create_triggers.sql`); only the columns that a sign in, a password change and a revocation write to a user (failed count, lockout, password hash, stamps, modification audit) can change; every other table starts its ids at 1.
 
 ### Environment (`MILVA_ENV`)
 
 | Value | Logs | Notes |
 |---|---|---|
-| `dev` | Console | Local development. |
+| `dev`, `local` | Console | Local development. The only values that open the developer endpoints (with `ASPNETCORE_ENVIRONMENT=Development`). |
 | `test` | Seq (`SeqUri`) | Console when `SeqUri` is empty. |
 | `prod` | OpenTelemetry collector (`OpenTelemetry:CollectorUrl`) + Seq (`SeqUri`) | Developer endpoints and the API documentation are disabled. Console when both are empty. Set by the production `Dockerfile`. |
-| not set / other | Console | Treated as non-production: always set `MILVA_ENV=prod` in production. |
+| not set / other | Console | Treated as production (fail closed): the developer endpoints and the API documentation are disabled. Set `MILVA_ENV=prod` for the production log sinks. |
 
 Metrics and traces are exported over OTLP (gRPC) only when `OpenTelemetry:CollectorUrl` is set. The application database never receives logs: requests, exceptions and `[Log]` method logs go to the Serilog sinks above.
 
 ### Method logs (`[Log]`)
 
-`Milvasoft:Interception:Log:LogDefaultParameters` is `false` in both appsettings files. With `true`, Milvasoft's log interceptor writes the namespace, class, method, every argument (the whole request) and the whole result of each `[Log]` method; with `false` it writes none of them and `MilvonionDbLogger` drops the empty entry, so `[Log]` costs nothing until it is switched on. The default is off because the arguments and results are personal data (names, e-mails, phone numbers) and can be secrets: the interceptor masks only `string` properties marked `[LogMasked]` (the template marks the passwords of `LoginCommand`, `CreateUserCommand` and `ChangePasswordCommand` and `RefreshLoginCommand.RefreshToken`), it cannot mask an `UpdateProperty<string>` (`UpdateUserCommand.NewPassword`) or a token object (`LoginResponseDto.Token`), and a new property that someone forgets to mark would leak silently. Dump, where this setup comes from, runs with `true` and depends on that marking; the template takes the safe side and leaves the decision to the project (for example `true` only in a development environment). When you turn it on:
+`Milvasoft:Interception:Log:LogDefaultParameters` is `false` in both appsettings files. With `true`, Milvasoft's log interceptor writes the namespace, class, method, every argument (the whole request) and the whole result of each `[Log]` method; with `false` it writes none of them and `MilvonionDbLogger` drops the empty entry, so `[Log]` costs nothing until it is switched on. The default is off because the arguments and results are personal data (names, e-mails, phone numbers) and can be secrets: the interceptor masks the properties marked `[LogMasked]` (the template marks the passwords of `LoginCommand`, `CreateUserCommand` and `ChangePasswordCommand` and `RefreshLoginCommand.RefreshToken`) and, since Milvasoft 12, the ones whose name contains `password`, `secret`, `token`, `otp`, `apikey` or `authorization`. A secret under any other name that someone forgets to mark would leak silently. The template takes the safe side and leaves the decision to the project (for example `true` only in a development environment). When you turn it on:
 
 - mark every password, token, secret or one-time code of a request with `[LogMasked]` (`LogMaskingTests.SensitiveStringPropertiesOfRequests_ShouldBeLogMasked` fails otherwise);
 - keep `[Log]` off a handler whose request or result carries a secret that is not a plain string (`LogMaskingTests.LoggedHandlers_ShouldNotCarryUnmaskableSecrets`); this is why the login, refresh, change password and user create/update handlers have no `[Log]`.
@@ -134,7 +144,7 @@ Both images are built from the solution root (the `.dockerignore` applies):
 
 ```
 docker build -t milvonion-api .                        # production: chiseled runtime, MILVA_ENV=prod, port 8080
-docker build -t milvonion-api:dev -f Dockerfile-dev .  # development / test: runtime with a shell, MILVA_ENV set at run time
+docker build -t milvonion-api:dev -f Dockerfile-dev .  # development / test: runtime with a shell, non-root user, MILVA_ENV set at run time
 ```
 
 ```
@@ -154,6 +164,12 @@ The Visual Studio container profile builds `Dockerfile-dev`.
 - Handlers return the response envelope; the HTTP status code comes from the message key (`Milvonion.Api/Utils/ResponseStatusCodes.cs`). Unknown keys are 400. When a new message key is not a 400, add it to that table (and the key to both `tr-TR` and `en-US` resx files).
 - Authorization is deny-by-default: every endpoint requires an authenticated user unless it is marked with `[AllowAnonymous]`. Unknown urls return a 404 envelope.
 - Access tokens carry the user id (`uid`) and a revocation stamp (`sstamp`). Every authenticated request compares the stamp with the user's current one (Redis, database fallback) and a mismatch or a missing stamp is a 401. Password change, an admin password reset, a role change, a lock and a deletion rotate the stamp (after the commit), so the user's tokens die at once; refresh tokens are single use.
+- Sessions store only the SHA-256 of the access and refresh token (`SessionTokenHash`); compare a presented token with `SessionTokenHash.Matches`, never with `==`. `UserSessionHistories` keeps no token at all.
+- A revocation that cannot replace the cached stamp (Redis down) fails instead of reporting success, because the old tokens could stay valid. The database change is already saved; repeat the operation when Redis is back.
+- A wrong password gets the same answer as an unknown user name until the account is locked. Every account is locked out, the root user included.
+- Nobody hands out or manages more than they hold (`IPrivilegeGuard`): the user and role handlers answer 403 when a role or a user carries a permission the caller does not have, nobody changes their own roles, and only a super admin resets another manager's password. A new handler that grants permissions or changes other users asks the guard first.
+- Clients can filter, sort and look up only by properties marked `[Filterable]` (opt-in since Milvasoft 12; anything else is a 400). Mark them on the list DTO (or on the entity, for lookups and lists that filter the entity). Never mark a secret or personal data the list does not show.
+- `PATCH lookups` needs a management permission of every requested entity: add a new entity to `AllowedEntityNamesForLookup` in the appsettings and to `LookupsController._lookupEntityPermissions`.
 - Access tokens are bound to this API: `Milvasoft:Identity:Token:TokenValidationParameters` validates the issuer and the audience (`ValidIssuer` / `ValidAudience`, the project name by default). Another service that signs with the same key (e.g. an admin API generated as `{Project}Hub`) mints tokens with its own issuer and audience, so its tokens are rejected here (401) and the other way round. Change both values together; they are written into every token at login.
 - Handlers read the caller from `ICurrentUser` (id, user name, type from the validated token), never from an id in the request.
 - The menu and pages of the admin UI (`StaticFiles/JSON/ui_data.json`, loaded by `database/init` and `database/seed`) only name `PermissionCatalog` permissions, and every permission group has a page named after it with a menu item, or a reason in `UiDataTests._groupsWithoutPage` (`App`, `PermissionManagement` (read by the role forms), `InternalNotificationManagement` (no controller yet)). A new group needs its page, menu item and `UI.{Page}` resx entry.
@@ -195,12 +211,12 @@ dotnet test --solution Milvonion.slnx --no-build
 The test projects use xunit v3, so each test assembly is also an executable that runs itself, with filters:
 
 ```
-cd tests/Milvonion.UnitTests/bin/Debug/net10.0
+cd tests/Milvonion.UnitTests/bin/Debug/net11.0
 dotnet exec Milvonion.UnitTests.dll -namespace "Milvonion.UnitTests.ArchitectureTests"
 dotnet exec Milvonion.UnitTests.dll -class "*ExceptionMiddlewareTests"
 ```
 
-The integration tests share one host and one database for the whole run (`MilvonionApiFactory`, one `MilvonionApiCollection`), initialized like `database/init` (root user `rootuser` / `TestApi.RootPassword`). The database is never reset: every test creates its own users and records with unique names (`TestApi.Unique()`, `CreateUserAsync`, `CreateAndLoginUserAsync`) and never changes the root user; Redis is flushed after every test. Clients get their own `X-Forwarded-For` address (`CreateClientWithAddress`), so the per-IP rate limits never mix tests. A test that needs another configuration or other services builds its own host with `CreateHost(overrides, configureServices)` (e.g. an unreachable Redis, a new empty database from `CreateEmptyDatabaseAsync`, a fake). Integrations that leave the machine are replaced by recording fakes under `TestBase/Fakes`, and every HttpClient of the test process is proxied to a closed port, so no test reaches the network.
+The integration tests share one host and one database for the whole run (`MilvonionApiFactory`, one `MilvonionApiCollection`), initialized like `database/init` (root user `rootuser` / `TestApi.RootPassword`). The database is never reset: every test creates its own users and records with unique names (`TestApi.Unique()`, `CreateUserAsync`, `CreateAndLoginUserAsync`) and never changes the root user (`RootUserTests` seeds its own database); Redis is flushed after every test. Clients get their own `X-Forwarded-For` address (`CreateClientWithAddress`), so the per-IP rate limits never mix tests. A test that needs another configuration or other services builds its own host with `CreateHost(overrides, configureServices)` (e.g. an unreachable Redis, a new empty database from `CreateEmptyDatabaseAsync`, a fake). Integrations that leave the machine are replaced by recording fakes under `TestBase/Fakes`, and every HttpClient of the test process is proxied to a closed port, so no test reaches the network.
 
 ### Build Script
 

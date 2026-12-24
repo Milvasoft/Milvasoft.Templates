@@ -35,7 +35,7 @@ public class CrossCuttingTests(MilvonionApiFactory factory) : IntegrationTestBas
     public async Task EndpointWithoutAuthorizationMetadata_WithoutToken_ShouldBe401WithEnvelope()
     {
         // Act
-        var httpResponse = await _factory.CreateClientWithAddress().PostAsync($"{TestApi.Base}/developer/database/seed", null, TestContext.Current.CancellationToken);
+        var httpResponse = await _factory.CreateClientWithAddress().PostAsync($"{TestApi.Base}/developer/database/reset/ui", null, TestContext.Current.CancellationToken);
         var result = await TestApi.ReadAsync<Response>(httpResponse);
 
         // Assert

@@ -50,7 +50,6 @@ public static class MessageKey
     public const string Seconds = nameof(Seconds);
     public const string Locked = nameof(Locked);
     public const string LockedIndefinite = nameof(LockedIndefinite);
-    public const string LockWarning = nameof(LockWarning);
     public const string NamespaceNotFound = nameof(NamespaceNotFound);
     public const string ResourceGroupNotFound = nameof(ResourceGroupNotFound);
     public const string ContentNotFound = nameof(ContentNotFound);

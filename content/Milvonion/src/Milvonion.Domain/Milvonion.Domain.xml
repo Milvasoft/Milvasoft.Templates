@@ -640,6 +640,34 @@
             Navigation property of Permission relation.
             </summary>
         </member>
+        <member name="T:Milvonion.Domain.SessionTokenHash">
+            <summary>
+            How the tokens of a <see cref="T:Milvonion.Domain.UserSession"/> are stored: never the token, only the lowercase hex SHA-256 of its UTF-8
+            bytes, so a read of the database (a backup, a replica) gives nothing that signs anyone in. A presented token is hashed
+            and compared with the stored value. The tokens are random (refresh: 32 random bytes, access: a signed JWT), so an
+            unsalted fast hash is enough.
+            </summary>
+        </member>
+        <member name="F:Milvonion.Domain.SessionTokenHash.Length">
+            <summary>
+            Length of a stored hash (64 lowercase hex characters).
+            </summary>
+        </member>
+        <member name="M:Milvonion.Domain.SessionTokenHash.Of(System.String)">
+            <summary>
+            The value stored for <paramref name="token"/>; null for a null or empty token.
+            </summary>
+            <param name="token"></param>
+            <returns></returns>
+        </member>
+        <member name="M:Milvonion.Domain.SessionTokenHash.Matches(System.String,System.String)">
+            <summary>
+            Whether the presented <paramref name="token"/> belongs to the <paramref name="stored"/> hash, in constant time.
+            </summary>
+            <param name="stored"></param>
+            <param name="token"></param>
+            <returns></returns>
+        </member>
         <member name="T:Milvonion.Domain.UI.MenuGroup">
             <summary>
             Entity of the MenuGroups table.
@@ -812,6 +840,11 @@
             Column length of <see cref="P:Milvonion.Domain.User.Name"/> and <see cref="P:Milvonion.Domain.User.Surname"/>; the create and update validators use the same limit.
             </summary>
         </member>
+        <member name="P:Milvonion.Domain.User.UserName">
+            <summary>
+            User name. Overridden only to let clients request it in lookups.
+            </summary>
+        </member>
         <member name="P:Milvonion.Domain.User.Name">
             <summary>
             First name of the user.
@@ -915,12 +948,12 @@
         </member>
         <member name="P:Milvonion.Domain.UserSession.AccessToken">
             <summary>
-            Gets or sets the access token.
+            Hash of the access token (<see cref="T:Milvonion.Domain.SessionTokenHash"/>), never the token itself.
             </summary>
         </member>
         <member name="P:Milvonion.Domain.UserSession.RefreshToken">
             <summary>
-            Gets or sets the refresh token.
+            Hash of the refresh token (<see cref="T:Milvonion.Domain.SessionTokenHash"/>), never the token itself.
             </summary>
         </member>
         <member name="P:Milvonion.Domain.UserSession.ExpiryDate">
@@ -950,22 +983,12 @@
         </member>
         <member name="T:Milvonion.Domain.UserSessionHistory">
             <summary>
-            Entity of the Users table.
+            Entity of the UserSessionHistories table: the ended sessions of the users, without their tokens.
             </summary>
         </member>
         <member name="P:Milvonion.Domain.UserSessionHistory.UserName">
             <summary>
             Gets or sets the user name.
-            </summary>
-        </member>
-        <member name="P:Milvonion.Domain.UserSessionHistory.AccessToken">
-            <summary>
-            Gets or sets the access token.
-            </summary>
-        </member>
-        <member name="P:Milvonion.Domain.UserSessionHistory.RefreshToken">
-            <summary>
-            Gets or sets the refresh token.
             </summary>
         </member>
         <member name="P:Milvonion.Domain.UserSessionHistory.ExpiryDate">

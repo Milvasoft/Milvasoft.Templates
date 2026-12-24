@@ -138,11 +138,11 @@ public class DatabaseMigrator(IServiceProvider serviceProvider)
             EmailConfirmed = true,
             PhoneNumberConfirmed = true,
             TwoFactorEnabled = false,
-            LockoutEnabled = false,
+            LockoutEnabled = true,
             AccessFailedCount = 0,
 
-            // Seeded with its revocation stamp: create_triggers.sql protects this row from updates, so the stamp
-            // cannot be assigned on the first login the way it is for every other user.
+            // Seeded with its revocation stamp, so the first login has nothing to write. create_triggers.sql protects this
+            // row except for the columns a sign in, a password change and a revocation write.
             SessionStamp = Guid.NewGuid().ToString("N"),
             RoleRelations =
             [

@@ -18,6 +18,8 @@ namespace Milvonion.Application.Features.Users.UpdateUser;
 /// <param name="UserSessionHistoriesRepository"></param>
 /// <param name="SecurityStampStore"></param>
 /// <param name="TransactionRunner"></param>
+/// <param name="PrivilegeGuard"></param>
+/// <param name="CurrentUser"></param>
 /// <param name="MilvaIdentityOptions"></param>
 /// <param name="MilvaPasswordHasher"></param>
 [UserActivityTrack(UserActivity.UpdateUser)]
@@ -27,6 +29,8 @@ public record UpdateUserCommandHandler(IMilvonionRepositoryBase<User> UserReposi
                                        IMilvonionRepositoryBase<UserSessionHistory> UserSessionHistoriesRepository,
                                        ISecurityStampStore SecurityStampStore,
                                        ITransactionRunner TransactionRunner,
+                                       IPrivilegeGuard PrivilegeGuard,
+                                       ICurrentUser CurrentUser,
                                        Lazy<MilvaIdentityOptions> MilvaIdentityOptions,
                                        Lazy<IMilvaPasswordHasher> MilvaPasswordHasher) : IInterceptable, ICommandHandler<UpdateUserCommand, int>
 {
@@ -36,12 +40,17 @@ public record UpdateUserCommandHandler(IMilvonionRepositoryBase<User> UserReposi
     private readonly IMilvonionRepositoryBase<UserSessionHistory> _userSessionHistoriesRepository = UserSessionHistoriesRepository;
     private readonly ISecurityStampStore _securityStampStore = SecurityStampStore;
     private readonly ITransactionRunner _tx = TransactionRunner;
+    private readonly IPrivilegeGuard _privilegeGuard = PrivilegeGuard;
+    private readonly ICurrentUser _currentUser = CurrentUser;
     private readonly Lazy<MilvaIdentityOptions> _milvaIdentityOptions = MilvaIdentityOptions;
     private readonly Lazy<IMilvaPasswordHasher> _milvaPasswordHasher = MilvaPasswordHasher;
 
     /// <inheritdoc/>
     public async Task<Response<int>> Handle(UpdateUserCommand request, CancellationToken cancellationToken)
     {
+        if (!await IsAllowedAsync(request, cancellationToken))
+            return Response<int>.Error(0, MessageKey.Forbidden);
+
         var setPropertyBuilder = _userRepository.GetUpdatablePropertiesBuilder(request);
 
         if (request.Lockout.IsUpdated)
@@ -108,5 +117,27 @@ public record UpdateUserCommandHandler(IMilvonionRepositoryBase<User> UserReposi
             await _securityStampStore.RotateAsync(request.Id, cancellationToken);
 
         return Response<int>.Success(request.Id);
+    }
+
+    /// <summary>
+    /// The caller can change only a user whose permissions they hold, and can assign only roles whose permissions they hold.
+    /// Nobody changes their own roles, and another manager's password is reset only by a super admin.
+    /// </summary>
+    private async Task<bool> IsAllowedAsync(UpdateUserCommand request, CancellationToken cancellationToken)
+    {
+        if (!await _privilegeGuard.CanManageUserAsync(request.Id, cancellationToken))
+            return false;
+
+        var isSelf = _currentUser.Id == request.Id;
+
+        if (request.RoleIdList.IsUpdated && (isSelf || !await _privilegeGuard.CanManageRolesAsync(request.RoleIdList.Value, cancellationToken)))
+            return false;
+
+        if (!request.NewPassword.IsUpdated || isSelf || await _privilegeGuard.IsSuperAdminAsync(cancellationToken))
+            return true;
+
+        var target = await _userRepository.GetByIdAsync(request.Id, projection: u => new User { Id = u.Id, UserType = u.UserType }, cancellationToken: cancellationToken);
+
+        return target is null || !target.UserType.HasFlag(UserType.Manager);
     }
 }

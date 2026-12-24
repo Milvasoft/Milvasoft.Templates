@@ -38,18 +38,18 @@ public record RefreshLoginCommandHandler(IMilvonionRepositoryBase<User> UserRepo
         if (user == null)
             return Response<LoginResponseDto>.Error(null, MessageKey.Unauthorized);
 
-        var relatedSession = user.Sessions.Find(s => s.RefreshToken == request.RefreshToken && s.DeviceId == request.DeviceId);
+        var relatedSession = user.Sessions.Find(s => s.DeviceId == request.DeviceId && SessionTokenHash.Matches(s.RefreshToken, request.RefreshToken));
 
         var currentToken = _httpContextAccessor.GetTokenFromHeader();
 
-        if (relatedSession == null || relatedSession.AccessToken != currentToken)
+        if (relatedSession == null || !SessionTokenHash.Matches(relatedSession.AccessToken, currentToken))
             return Response<LoginResponseDto>.Error(null, MessageKey.Unauthorized);
 
         if (relatedSession.ExpiryDate < DateTime.UtcNow)
             return Response<LoginResponseDto>.Error(null, MessageKey.SessionTimeout);
 
         // Consume the refresh token atomically: whoever deletes the row wins; a replay finds nothing.
-        var consumed = await _userSessionRepository.ExecuteDeleteAsync(s => s.Id == relatedSession.Id && s.RefreshToken == request.RefreshToken && s.DeviceId == request.DeviceId,
+        var consumed = await _userSessionRepository.ExecuteDeleteAsync(s => s.Id == relatedSession.Id && s.RefreshToken == relatedSession.RefreshToken && s.DeviceId == request.DeviceId,
                                                                        cancellationToken: cancellationToken);
 
         if (consumed == 0)

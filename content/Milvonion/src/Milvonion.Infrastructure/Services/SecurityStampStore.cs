@@ -19,6 +19,10 @@ namespace Milvonion.Infrastructure.Services;
 /// the old stamp from the database just before a rotation can never put it back over the new one.
 /// </para>
 /// <para>
+/// A rotation that can neither write the new stamp nor drop the old entry fails: the old stamp would stay valid in the
+/// cache until it expires, so the caller must not report the revocation as done.
+/// </para>
+/// <para>
 /// While Redis is disconnected the cache is skipped altogether: a command sent to a reconnecting multiplexer waits
 /// in its backlog until the timeout, which would hold every authenticated request for seconds.
 /// </para>
@@ -63,7 +67,9 @@ public class SecurityStampStore(IRedisAccessor cache, IMilvonionRepositoryBase<U
 
         // Write-through (the caller has committed): the shared entry holds the new stamp at once, and a reader that
         // still saw the old row cannot overwrite it because the read-through only adds a missing entry.
-        await TrySetCacheAsync(userId, stamp);
+        // When the write fails, dropping the entry is enough: the next read loads the new stamp from the database.
+        if (!await TrySetCacheAsync(userId, stamp) && !await TryRemoveCacheAsync(userId))
+            throw new InvalidOperationException("The new security stamp was saved, but the cached one could not be replaced. The old tokens may still be accepted; repeat the operation.");
 
         return stamp;
     }
@@ -105,6 +111,9 @@ public class SecurityStampStore(IRedisAccessor cache, IMilvonionRepositoryBase<U
     {
         var stamp = Generate();
 
+        // A deleted user's stamp is rotated after the (soft) deletion.
+        _userRepository.FetchSoftDeletedEntities(true);
+
         await _userRepository.ExecuteUpdateAsync(userId, new SetPropertyBuilder<User>().SetPropertyValue(u => u.SessionStamp, stamp), cancellationToken);
 
         return stamp;
@@ -126,18 +135,21 @@ public class SecurityStampStore(IRedisAccessor cache, IMilvonionRepositoryBase<U
         }
     }
 
-    private async Task TrySetCacheAsync(int userId, string stamp)
+    /// <summary>
+    /// Writes the stamp over the cached one. Returns false when the cache did not take it.
+    /// </summary>
+    private async Task<bool> TrySetCacheAsync(int userId, string stamp)
     {
         if (!_cache.IsConnected())
-            return;
+            return false;
 
         try
         {
-            await _cache.SetAsync(_cacheKeys.SecurityStamp(userId), stamp, _cacheExpiry);
+            return await _cache.SetAsync(_cacheKeys.SecurityStamp(userId), stamp, _cacheExpiry);
         }
         catch
         {
-            // Redis unavailable: the database remains the source of truth; ignore.
+            return false;
         }
     }
 
@@ -158,18 +170,23 @@ public class SecurityStampStore(IRedisAccessor cache, IMilvonionRepositoryBase<U
         }
     }
 
-    private async Task TryRemoveCacheAsync(int userId)
+    /// <summary>
+    /// Drops the cached stamp. Returns false when the cache could not be reached (no entry to drop is a success).
+    /// </summary>
+    private async Task<bool> TryRemoveCacheAsync(int userId)
     {
         if (!_cache.IsConnected())
-            return;
+            return false;
 
         try
         {
             await _cache.RemoveAsync(_cacheKeys.SecurityStamp(userId));
+
+            return true;
         }
         catch
         {
-            // Redis unavailable: the database remains the source of truth; ignore.
+            return false;
         }
     }
 

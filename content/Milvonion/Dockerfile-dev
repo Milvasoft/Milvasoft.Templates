@@ -12,4 +12,6 @@ FROM mcr.microsoft.com/dotnet/aspnet:11.0-resolute AS final
 WORKDIR /app
 EXPOSE 8080
 COPY --from=build /app/publish .
+# Like the production image: run as the image's non-root "app" user, not as root.
+USER app
 ENTRYPOINT ["dotnet", "Milvonion.Api.dll"]
